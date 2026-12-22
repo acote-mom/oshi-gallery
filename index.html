@@ -24,8 +24,8 @@
   .f-hand   { font-family:"Yomogi","Hiragino Maru Gothic ProN",cursive; }
   .f-round  { font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif; font-weight:800; }
   .f-brush  { font-family:"Yuji Syuku","Hiragino Mincho ProN",serif; }
-  /* mascot: the user's own character, auto cut-out and shown large and free (no frame, no round clipping) */
-  #mascot { position:absolute; width:min(60vw, 360px); z-index:6; touch-action:none; cursor:pointer; display:none; transition:transform .18s ease; }
+  /* mascot: the user's own character, auto cut-out and shown free at 1/4 screen width (no frame, no round clipping) */
+  #mascot { position:absolute; width:min(25vw, 150px); z-index:6; touch-action:none; cursor:pointer; display:none; transition:transform .18s ease; }
   /* long-press feedback while holding the mascot */
   #mascot.pressing { transform:scale(1.05); }
   #mascotImg { width:100%; height:auto; display:block; pointer-events:none; animation:bob 2.6s ease-in-out infinite; filter:drop-shadow(0 6px 14px rgba(0,0,0,.35)); }
@@ -2029,7 +2029,7 @@ function mascotSpeak() {
 function placeMascotInitial() {
   if (mascotUserMoved) return;
   const stage = document.getElementById("stage");
-  const w = mascotEl.offsetWidth || Math.min(stage.clientWidth * 0.6, 360);
+  const w = mascotEl.offsetWidth || Math.min(stage.clientWidth * 0.25, 150);
   const h = mascotEl.offsetHeight || w;
   const x = stage.clientWidth - w - 10;
   const y = stage.clientHeight - h - 10;
