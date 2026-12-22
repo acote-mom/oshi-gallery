@@ -56,8 +56,6 @@
   /* grid button, top-right corner of the stage */
   #gridBtn { position:absolute; top:calc(env(safe-area-inset-top, 0px) + 10px); right:12px; z-index:7; height:40px; padding:0 14px; border-radius:999px; border:1px solid rgba(255,255,255,.55); background:var(--accSoft); color:#fff; font-size:14px; font-weight:700; letter-spacing:.08em; cursor:pointer; text-shadow:0 1px 4px rgba(0,0,0,.35); box-shadow:0 3px 10px rgba(0,0,0,.25); }
   #gridBtn:active { transform:scale(.94); }
-  #editOpenBtn { position:absolute; top:calc(env(safe-area-inset-top, 0px) + 52px); left:12px; z-index:7; min-height:34px; padding:6px 13px; border-radius:999px; border:1.5px solid var(--acc); background:rgba(10,16,26,.45); color:#fff; font-size:12.5px; font-weight:800; letter-spacing:.06em; cursor:pointer; text-shadow:0 1px 4px rgba(0,0,0,.35); box-shadow:0 3px 10px rgba(0,0,0,.25); }
-  #editOpenBtn:active { transform:scale(.94); }
   /* empty state (no photos yet) */
   #emptyState { position:absolute; inset:0; z-index:5; display:none; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:24px; text-align:center; }
   #emptyState.show { display:flex; }
@@ -182,7 +180,6 @@
   <div id="anniOverlay"><div id="anniText"></div></div>
   <button id="anniBtn" type="button" aria-label="anniversary replay">✨</button>
   <button id="gridBtn" type="button">▦ 一覧</button>
-  <button id="editOpenBtn" type="button" data-i18n="editOpenBtn">文字入力と記念日</button>
   <button id="prevBtn" class="navBtn" type="button" aria-label="prev">‹</button>
   <button id="nextBtn" class="navBtn" type="button" aria-label="next">›</button>
   <div id="emptyState">
@@ -251,7 +248,7 @@
     <button class="wizBtn" id="wizPhotoNext" type="button" data-i18n="next">次へ</button>
   </div>
   <div class="wizStep" id="stepGuide">
-    <h2 data-i18n="wizGuideTitle">文字の入力と記念日の設定はここからできるよ</h2>
+    <h2 data-i18n="wizGuideTitle">文字入力と記念日</h2>
     <p data-i18n="guideBody">写真をタップすると、その写真に文字を入れられるよ。記念日の設定もその画面の中にあるよ。特別な日には、最初の写真にメッセージが出るよ。</p>
     <button class="wizBtn primary" id="wizStart" type="button" data-i18n="start">はじめる</button>
   </div>
@@ -403,7 +400,7 @@ ja: {
   wizColorQ:"推しカラーは何ですか?", customColor:"好きな色を選ぶ", noneSkip:"なし",
   wizBirthdayQ:"誕生日はいつですか?", month:"月", day:"日",
   wizPhotoTitle:"ここから写真を追加してね", addPhotos:"写真を追加",
-  wizGuideTitle:"文字の入力と記念日の設定はここからできるよ",
+  wizGuideTitle:"文字入力と記念日",
   guideBody:"写真をタップすると、その写真に文字を入れられるよ。記念日の設定もその画面の中にあるよ。特別な日には、最初の写真にメッセージが出るよ。",
   start:"はじめる",
   emptyTitle:"まだ写真がないよ", settings:"設定",
@@ -418,7 +415,6 @@ ja: {
   anniSetBirthday:"誕生日を設定", anniUnset:"設定なし", anniNeedMsg:"言葉を入れてね",
   anniEditBirthday:"誕生日を編集", anniEditUser:"記念日を編集", anniBdayMsgPh:"空っぽだと自動の言葉になるよ",
   gridBtnText:"一覧", gridTitle:"写真一覧", captionedBadge:"文字入り",
-  editOpenBtn:"文字入力と記念日",
   delTitle:"消しますか?", delYes:"消す", cancelBtn:"やめる", deletedToast:"写真を消したよ", deleteFail:"消せなかったよ",
   dupTitle:"これ一緒だけど載せる?", dupYes:"載せる",
   addedToast:"写真を追加したよ", addFailOne:"その写真は追加できなかったよ", quotaToast:"いっぱいで追加できなかったよ",
@@ -434,7 +430,7 @@ en: {
   wizColorQ:"What's your bias's color?", customColor:"Pick any color", noneSkip:"None",
   wizBirthdayQ:"When is your birthday?", month:"Month", day:"Day",
   wizPhotoTitle:"Add your photos here", addPhotos:"Add photos",
-  wizGuideTitle:"You can add text and anniversaries from here",
+  wizGuideTitle:"Text & Anniversaries",
   guideBody:"Tap a photo to add text to it. Anniversary settings are in that same panel. On a special day, a message appears on the first photo.",
   start:"Start",
   emptyTitle:"No photos yet", settings:"Settings",
@@ -449,7 +445,6 @@ en: {
   anniSetBirthday:"Set birthday", anniUnset:"Not set", anniNeedMsg:"Please enter a message",
   anniEditBirthday:"Edit birthday", anniEditUser:"Edit anniversary", anniBdayMsgPh:"Leave empty for the automatic message",
   gridBtnText:"Photos", gridTitle:"All photos", captionedBadge:"Text",
-  editOpenBtn:"Text & Anniversaries",
   delTitle:"Delete this photo?", delYes:"Delete", cancelBtn:"Cancel", deletedToast:"Photo deleted", deleteFail:"Couldn't delete",
   dupTitle:"This looks the same. Add it anyway?", dupYes:"Add it",
   addedToast:"Photo added", addFailOne:"That photo couldn't be added", quotaToast:"Storage is full, couldn't add",
@@ -465,7 +460,7 @@ ko: {
   wizColorQ:"최애 컬러가 뭐야?", customColor:"좋아하는 색 고르기", noneSkip:"없음",
   wizBirthdayQ:"생일이 언제야?", month:"월", day:"일",
   wizPhotoTitle:"여기서 사진을 추가해줘", addPhotos:"사진 추가",
-  wizGuideTitle:"글자 입력과 기념일 설정은 여기서 할 수 있어",
+  wizGuideTitle:"글자 입력과 기념일",
   guideBody:"사진을 누르면 그 사진에 글자를 넣을 수 있어. 기념일 설정도 그 화면 안에 있어. 특별한 날에는 첫 사진에 메시지가 나와.",
   start:"시작하기",
   emptyTitle:"아직 사진이 없어", settings:"설정",
@@ -480,7 +475,6 @@ ko: {
   anniSetBirthday:"생일 설정", anniUnset:"설정 없음", anniNeedMsg:"말을 넣어줘",
   anniEditBirthday:"생일 편집", anniEditUser:"기념일 편집", anniBdayMsgPh:"비워두면 자동 메시지가 나와",
   gridBtnText:"목록", gridTitle:"사진 목록", captionedBadge:"글자",
-  editOpenBtn:"글자 입력과 기념일",
   delTitle:"지울까요?", delYes:"지우기", cancelBtn:"취소", deletedToast:"사진을 지웠어", deleteFail:"지우지 못했어",
   dupTitle:"이거 똑같은데 올릴래?", dupYes:"올리기",
   addedToast:"사진을 추가했어", addFailOne:"그 사진은 추가하지 못했어", quotaToast:"용량이 가득 차서 추가하지 못했어",
@@ -496,7 +490,7 @@ zh: {
   wizColorQ:"你的应援色是什么？", customColor:"选择喜欢的颜色", noneSkip:"没有",
   wizBirthdayQ:"你的生日是什么时候？", month:"月", day:"日",
   wizPhotoTitle:"在这里添加照片吧", addPhotos:"添加照片",
-  wizGuideTitle:"文字输入和纪念日设置可以从这里做",
+  wizGuideTitle:"文字输入与纪念日",
   guideBody:"点一下照片就能给那张照片加文字。纪念日设置也在那个画面里。特别的日子，第一张照片上会出现留言。",
   start:"开始",
   emptyTitle:"还没有照片", settings:"设置",
@@ -511,7 +505,6 @@ zh: {
   anniSetBirthday:"设置生日", anniUnset:"未设置", anniNeedMsg:"请输入文字",
   anniEditBirthday:"编辑生日", anniEditUser:"编辑纪念日", anniBdayMsgPh:"留空就会用自动留言",
   gridBtnText:"列表", gridTitle:"照片列表", captionedBadge:"有文字",
-  editOpenBtn:"文字输入与纪念日",
   delTitle:"要删除吗？", delYes:"删除", cancelBtn:"取消", deletedToast:"照片删好了", deleteFail:"没能删除",
   dupTitle:"这张一样的，也要加吗？", dupYes:"加上",
   addedToast:"照片加好了", addFailOne:"那张照片没能加上", quotaToast:"空间满了，没能加上",
@@ -1310,7 +1303,6 @@ document.getElementById("stage").addEventListener("pointerdown", (e) => {
   if (e.target.closest("#anniBtn")) return;
   if (e.target.closest(".navBtn")) return;
   if (e.target.closest("#gridBtn")) return;
-  if (e.target.closest("#editOpenBtn")) return;
   if (e.target.closest("#emptyState")) return;
   openEditor();
 });
@@ -1728,11 +1720,6 @@ function closeGridAndResume() {
 document.getElementById("gridBtn").addEventListener("pointerdown", (e) => { e.stopPropagation(); });
 document.getElementById("gridBtn").addEventListener("click", () => { if (galleryActive) openGrid(); });
 
-/* 「文字入力と記念日」 button: opens the same editor sheet a photo tap
-   opens — for the current photo, or the settings-only (nophoto)
-   variant in the 0-photo empty state, exactly like the 設定 path */
-document.getElementById("editOpenBtn").addEventListener("pointerdown", (e) => { e.stopPropagation(); });
-document.getElementById("editOpenBtn").addEventListener("click", () => { if (galleryActive) openEditor(); });
 document.getElementById("gridCloseBtn").addEventListener("click", closeGridAndResume);
 
 /* bulk delete: here every photo is user-added, so this clears them all
