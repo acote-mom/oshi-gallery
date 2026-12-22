@@ -22,7 +22,7 @@
   }
   input, textarea { -webkit-touch-callout:default; user-select:text; -webkit-user-select:text; }
   #stage { position:fixed; inset:0; overflow:hidden; background:#0d141d; touch-action:none; }
-  .slide { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity 1.1s ease; pointer-events:none; }
+  .slide { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .6s ease; pointer-events:none; }
   .slide.on { opacity:1; }
   /* while .snap is on the stage, slide changes apply instantly — used
      when a new navigation interrupts a fade that is still running */
@@ -1789,12 +1789,12 @@ function showPhoto(idx, instant) {
     const tmp = front; front = back; back = tmp;
     setTimeout(() => stage.classList.remove("snap"), 30);
     clearTimeout(fadeTimer);
-    fadeTimer = setTimeout(() => { fadeTimer = null; }, 1150);
+    fadeTimer = setTimeout(() => { fadeTimer = null; }, 650);
   } else {
     back.src = src;
     back.classList.add("on"); front.classList.remove("on");
     const tmp = front; front = back; back = tmp;
-    fadeTimer = setTimeout(() => { fadeTimer = null; }, 1150);
+    fadeTimer = setTimeout(() => { fadeTimer = null; }, 650);
   }
   renderCaption();
 }
@@ -1816,7 +1816,7 @@ function prevPhoto() {
 }
 function startTimer() {
   stopTimer();
-  if (!modalOpen && photos.length > 1) timer = setInterval(nextPhoto, 5000);
+  if (!modalOpen && photos.length > 1) timer = setInterval(nextPhoto, 3000);
 }
 function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
 function refreshStageUI() {
@@ -1862,13 +1862,31 @@ nextBtn.addEventListener("pointerdown", (e) => { e.stopPropagation(); navTapAt =
 prevBtn.addEventListener("click", () => { if (Date.now() - navTapAt < 700) return; navStep(-1); });
 nextBtn.addEventListener("click", () => { if (Date.now() - navTapAt < 700) return; navStep(1); });
 /* A tap on the photo opens the caption editor, and so does a
-   long-press — the tutorial promises both. Both open the SAME sheet,
-   and it opens on pointerdown, so a hold can never open it twice:
-   the sheet is simply already open while the press continues, and
-   the release does nothing more. (This is also the original tap
-   behaviour, unchanged.) iOS callout/selection from the press is
-   suppressed by the stage CSS and the contextmenu block. */
-document.getElementById("stage").addEventListener("pointerdown", (e) => {
+   long-press — the tutorial promises both. The sheet opens on
+   pointerdown (the tap, unchanged), and an explicit long-press timer
+   runs alongside the same press: if the finger is still down and has
+   moved no more than ~10px after ~550ms, the press counts as a
+   long-press and arms a CLICK GUARD for the editor.
+   Why the guard is needed (the real-iPhone failure): when the sheet
+   rises under a finger that is still holding, the click the browser
+   dispatches on release lands INSIDE the now-open sheet — on
+   whichever control sits under the release point (もどる, 保存する,
+   写真を追加, …) — and instantly undoes the open, so a long-press
+   looks as if the editor never opened. A quick tap releases before
+   the sheet has risen into place, which is why only the long-press
+   failed. The guard swallows clicks inside the editor after a
+   long-press: it is armed for ~600ms from the long-press moment
+   and re-armed briefly at the lift itself, so the sheet opens
+   exactly once and stays open when the finger comes off. */
+let stagePress = null;
+let stageLpTimer = null;
+let editorClickGuardUntil = 0;
+let editorGuardPressSeen = true;
+function cancelStageLongPress() {
+  if (stageLpTimer) { clearTimeout(stageLpTimer); stageLpTimer = null; }
+}
+const stageEl = document.getElementById("stage");
+stageEl.addEventListener("pointerdown", (e) => {
   if (!galleryActive || modalOpen) return;
   if (e.target.closest("#mascot")) return;
   if (e.target.closest("#anniBtn")) return;
@@ -1878,7 +1896,59 @@ document.getElementById("stage").addEventListener("pointerdown", (e) => {
   if (e.target.closest("#appTitle")) return;
   if (e.target.closest("#titleHit")) return;
   openEditor();
+  cancelStageLongPress();
+  stagePress = { sx: e.clientX, sy: e.clientY, moved: false, lpFired: false };
+  stageLpTimer = setTimeout(() => {
+    stageLpTimer = null;
+    if (!stagePress || stagePress.moved) return;
+    /* Only arm the guard — never open anything here. If the sheet
+       this press opened is already gone (closed, or a reset returned
+       to the wizard), the press is stale: a late timer must not
+       resurrect the editor over whatever is on screen now. */
+    if (!editorEl.classList.contains("open")) return;
+    stagePress.lpFired = true;
+    editorGuardPressSeen = false;
+    editorClickGuardUntil = Date.now() + 600;
+    try { if (navigator.vibrate) navigator.vibrate(20); } catch (err) {}
+  }, 550);
 });
+stageEl.addEventListener("pointermove", (e) => {
+  if (!stagePress) return;
+  const dx = e.clientX - stagePress.sx, dy = e.clientY - stagePress.sy;
+  if (Math.hypot(dx, dy) > 10) { stagePress.moved = true; cancelStageLongPress(); }
+});
+function endStagePress() {
+  if (stagePress && stagePress.lpFired) {
+    /* The release click is dispatched right after pointerup: keep
+       the guard up a little past the lift so that click — not a
+       later, deliberate one — is the click that gets swallowed. */
+    editorClickGuardUntil = Date.now() + 400;
+  }
+  stagePress = null;
+  cancelStageLongPress();
+}
+window.addEventListener("pointerup", endStagePress);
+window.addEventListener("pointercancel", endStagePress);
+/* The guard itself: a capture-phase click listener on the sheet, so
+   it runs before every button handler inside the editor and can
+   swallow the stray release click wherever it lands (some webviews
+   fire a second compatibility click for one release, so swallowing
+   does not disarm it early — the window expiring does). A fresh
+   press INSIDE the sheet disarms it at once: a deliberate tap is
+   always preceded by its own pointerdown on the sheet, while the
+   stray release click is not (its pointerdown happened on the
+   stage, before the sheet was open), so a real tap on もどる right
+   after the lift is never eaten. */
+document.getElementById("editor").addEventListener("pointerdown", () => {
+  editorGuardPressSeen = true;
+  editorClickGuardUntil = 0;
+});
+document.getElementById("editor").addEventListener("click", (e) => {
+  if (!editorGuardPressSeen && Date.now() < editorClickGuardUntil) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+}, true);
 
 /* ================= photo add pipeline ================= */
 let photoAddFrom = "editor";
