@@ -12,6 +12,15 @@
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { height:100%; overflow:hidden; background:#0d141d; }
   body { font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif; color:#fff; }
+  /* iOS: a long-press on app UI must never summon the text-selection callout
+     (コピー/調べる/翻訳/検索) or start a selection. Real text fields are
+     excluded below and keep normal editing/selection behaviour. */
+  #stage, #wizard, #toast, .modal,
+  #stage *:not(input):not(textarea), #wizard *:not(input):not(textarea),
+  .modal *:not(input):not(textarea) {
+    -webkit-touch-callout:none; user-select:none; -webkit-user-select:none;
+  }
+  input, textarea { -webkit-touch-callout:default; user-select:text; -webkit-user-select:text; }
   #stage { position:fixed; inset:0; overflow:hidden; background:#0d141d; touch-action:none; }
   .slide { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity 1.1s ease; pointer-events:none; }
   .slide.on { opacity:1; }
@@ -197,7 +206,7 @@
   </div>
   <div id="mascot">
     <div id="bubble"></div>
-    <img id="mascotImg" alt="">
+    <img id="mascotImg" alt="" draggable="false">
   </div>
 </div>
 
@@ -2054,6 +2063,7 @@ function cancelMascotLongPress() {
 }
 mascotEl.addEventListener("pointerdown", (e) => {
   e.stopPropagation();
+  e.preventDefault();
   mascotDrag = { sx: e.clientX, sy: e.clientY, ox: mascotEl.offsetLeft, oy: mascotEl.offsetTop, moved: false };
   mascotLpFired = false;
   try { mascotEl.setPointerCapture(e.pointerId); } catch (err) {}
@@ -2095,6 +2105,15 @@ mascotEl.addEventListener("pointercancel", () => {
   mascotDrag = null;
   mascotLpFired = false;
 });
+/* Stop iOS from starting a text selection / callout from the mascot press
+   itself (pointer events still fire; tap, drag and long-press unaffected). */
+mascotEl.addEventListener("touchstart", (e) => { e.preventDefault(); }, { passive: false });
+/* The system context menu must never appear over the app UI — least of all
+   over the character panel that a long-press just opened. Text fields are
+   not affected: they keep their normal editing behaviour. */
+[mascotEl, document.getElementById("stage"), document.getElementById("wizard"), document.getElementById("toast")]
+  .forEach((el) => { if (el) el.addEventListener("contextmenu", (e) => { e.preventDefault(); }); });
+document.querySelectorAll(".modal").forEach((el) => el.addEventListener("contextmenu", (e) => { e.preventDefault(); }));
 
 /* ================= character change panel (long-press) ================= */
 const charModal = document.getElementById("charModal");
