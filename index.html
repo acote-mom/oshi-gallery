@@ -171,6 +171,12 @@
   #bulkDelCount { text-align:center; font-size:14px; margin-bottom:4px; }
   #toast { position:fixed; left:50%; bottom:110px; transform:translateX(-50%) translateY(20px); background:rgba(13,22,34,.92); border:1px solid var(--acc); color:#fff; padding:10px 18px; border-radius:999px; font-size:14px; opacity:0; pointer-events:none; transition:all .3s ease; z-index:70; max-width:92vw; text-align:center; }
   #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  /* "cutting out…" progress overlay (character photo processing) */
+  #cuttingOverlay { position:fixed; inset:0; z-index:90; display:none; align-items:center; justify-content:center; background:rgba(8,10,18,.55); }
+  #cuttingOverlay.show { display:flex; }
+  .cuttingBox { display:flex; flex-direction:column; align-items:center; gap:14px; background:rgba(13,22,34,.94); border:1px solid var(--acc); color:#fff; padding:22px 30px; border-radius:18px; font-size:16px; font-weight:700; letter-spacing:.05em; }
+  .cuttingSpinner { width:34px; height:34px; border-radius:50%; border:4px solid rgba(255,255,255,.25); border-top-color:var(--acc); animation:cuttingSpin .8s linear infinite; }
+  @keyframes cuttingSpin { to { transform:rotate(360deg); } }
   /* ---------- first-run setup wizard ---------- */
   #wizard { position:fixed; inset:0; z-index:50; background:linear-gradient(160deg,#1b1430 0%, #0d141d 70%); display:none; flex-direction:column; align-items:center; justify-content:center; padding:24px 20px calc(env(safe-area-inset-bottom, 0px) + 24px); overflow-y:auto; }
   #wizard.open { display:flex; }
@@ -461,6 +467,9 @@
 
 <div id="toast"></div>
 
+<!-- progress overlay while the character cut-out is being computed -->
+<div id="cuttingOverlay"><div class="cuttingBox"><div class="cuttingSpinner"></div><div data-i18n="cuttingText">切り取り中…</div></div></div>
+
 <script>
 "use strict";
 /* ================= storage ================= */
@@ -508,7 +517,7 @@ ja: {
   resetQ1:"1番初めの状態に戻りますがいいですか?", resetQ2:"ほんとにいいですか?", yesBtn:"はい", noBtn:"いいえ",
   charPanelTitle:"キャラクターの変更", charPhotoChange:"写真を変更する", charNameSave:"名前を変更する",
   charChangedToast:"キャラクターを変更したよ", charNameChangedToast:"名前を変更したよ",
-  charChoiceTitle:"どっちがいい?", charChoiceCutout:"透過した方", charChoiceOriginal:"そのまま", charChoiceConfirm:"これにする",
+  charChoiceTitle:"どっちがいい?", charChoiceCutout:"透過した方", charChoiceOriginal:"そのまま", charChoiceConfirm:"これにする", cuttingText:"切り取り中…",
   titlePanelTitle:"タイトルの変更", titleSave:"保存", titleChangedToast:"タイトルを変更したよ"
 },
 en: {
@@ -543,7 +552,7 @@ en: {
   resetQ1:"This will go back to the very beginning. Is that OK?", resetQ2:"Are you really sure?", yesBtn:"Yes", noBtn:"No",
   charPanelTitle:"Change character", charPhotoChange:"Change photo", charNameSave:"Save name",
   charChangedToast:"Character changed", charNameChangedToast:"Name changed",
-  charChoiceTitle:"Which one do you like?", charChoiceCutout:"Cut out", charChoiceOriginal:"Original", charChoiceConfirm:"Use this one",
+  charChoiceTitle:"Which one do you like?", charChoiceCutout:"Cut out", charChoiceOriginal:"Original", charChoiceConfirm:"Use this one", cuttingText:"Cutting out…",
   titlePanelTitle:"Change title", titleSave:"Save", titleChangedToast:"Title changed"
 },
 ko: {
@@ -578,7 +587,7 @@ ko: {
   resetQ1:"맨 처음 상태로 돌아갑니다. 괜찮을까요?", resetQ2:"정말 괜찮아요?", yesBtn:"네", noBtn:"아니요",
   charPanelTitle:"캐릭터 변경", charPhotoChange:"사진 변경하기", charNameSave:"이름 변경하기",
   charChangedToast:"캐릭터를 바꿨어", charNameChangedToast:"이름을 바꿨어",
-  charChoiceTitle:"어느 쪽이 좋아?", charChoiceCutout:"배경 지운 쪽", charChoiceOriginal:"원본 그대로", charChoiceConfirm:"이걸로 할래",
+  charChoiceTitle:"어느 쪽이 좋아?", charChoiceCutout:"배경 지운 쪽", charChoiceOriginal:"원본 그대로", charChoiceConfirm:"이걸로 할래", cuttingText:"오려내는 중…",
   titlePanelTitle:"제목 변경", titleSave:"저장", titleChangedToast:"제목을 바꿨어"
 },
 zh: {
@@ -613,7 +622,7 @@ zh: {
   resetQ1:"要回到最开始的状态吗？", resetQ2:"真的可以吗？", yesBtn:"是的", noBtn:"不",
   charPanelTitle:"更换角色", charPhotoChange:"更换照片", charNameSave:"修改名字",
   charChangedToast:"角色换好了", charNameChangedToast:"名字改好了",
-  charChoiceTitle:"哪个更好?", charChoiceCutout:"抠图版", charChoiceOriginal:"原图", charChoiceConfirm:"就用这个",
+  charChoiceTitle:"哪个更好?", charChoiceCutout:"抠图版", charChoiceOriginal:"原图", charChoiceConfirm:"就用这个", cuttingText:"正在抠图…",
   titlePanelTitle:"修改标题", titleSave:"保存", titleChangedToast:"标题改好了"
 }};
 /* count / cap messages (functions of n) */
@@ -1102,19 +1111,115 @@ function loadFileImage(file) {
     reader.readAsDataURL(file);
   });
 }
+/* ---- ML background removal (first choice for the cut-out) ------------
+   The edge flood-fill above cannot separate a person from a varied
+   real-photo background (a hallway, a room), so the primary cut-out is
+   now an on-device ML segmentation: @imgly/background-removal, loaded
+   at runtime from a pinned CDN URL (its model/wasm resources also come
+   from the library's own CDN). Strict safety: the whole attempt is
+   wrapped in a timeout and try/catch — offline, a blocked CDN or a
+   constrained in-app browser simply falls back to the flood-fill
+   result, and if that also fails, to the original photo. The flow can
+   never hang on the ML path. Test hooks: window.__oshiMlImport may
+   replace the module loader and window.__oshiMlTimeoutMs the timeout. */
+const ML_BG_VERSION = "1.7.0";
+const ML_BG_URL = "https://cdn.jsdelivr.net/npm/@imgly/background-removal@" + ML_BG_VERSION + "/+esm";
+let mlBgModulePromise = null;
+function loadMlBgModule() {
+  if (!mlBgModulePromise) {
+    const importer = (typeof window !== "undefined" && typeof window.__oshiMlImport === "function")
+      ? window.__oshiMlImport : (u) => import(u);
+    mlBgModulePromise = Promise.resolve()
+      .then(() => importer(ML_BG_URL))
+      .catch((e) => { mlBgModulePromise = null; throw e; });
+  }
+  return mlBgModulePromise;
+}
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error("ml timeout")), ms))
+  ]);
+}
+/* ML result Blob -> stored PNG data URL, downscaled to max ~800px. */
+function blobToStoredPng(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error || new Error("ml result read failed"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("ml result image failed"));
+      img.onload = () => {
+        try {
+          if (!img.width || !img.height) { reject(new Error("ml result empty")); return; }
+          const s = Math.min(1, 800 / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * s));
+          const h = Math.max(1, Math.round(img.height * s));
+          const canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          /* sanity: a real cut-out must have SOME transparent pixels;
+             a fully opaque "cut-out" is a failure, not a result */
+          try {
+            const probe = ctx.getImageData(0, 0, w, h).data;
+            let anyTransparent = false;
+            for (let i = 3; i < probe.length; i += 3988) {
+              if (probe[i] < 10) { anyTransparent = true; break; }
+            }
+            if (!anyTransparent) { reject(new Error("ml result has no transparency")); return; }
+          } catch (probeErr) { /* if we cannot probe, trust the result */ }
+          const url = canvas.toDataURL("image/png");
+          if (!url || url === "data:," || url.length < 12) { reject(new Error("ml export failed")); return; }
+          resolve(url);
+        } catch (e) { reject(e); }
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(blob);
+  });
+}
+async function mlCutoutCharacter(file) {
+  const mod = await loadMlBgModule();
+  const removeBackground = mod && (mod.removeBackground || mod.default);
+  if (typeof removeBackground !== "function") throw new Error("ml api missing");
+  const blob = await removeBackground(file, { output: { format: "image/png" } });
+  if (!blob) throw new Error("ml returned nothing");
+  return blobToStoredPng(blob);
+}
+function showCuttingOverlay() {
+  const el = document.getElementById("cuttingOverlay");
+  if (el) el.classList.add("show");
+}
+function hideCuttingOverlay() {
+  const el = document.getElementById("cuttingOverlay");
+  if (el) el.classList.remove("show");
+}
 /* Produce BOTH character versions of an uploaded photo so the user can
-   choose: the full-effort cut-out (transparent PNG) and the original
-   as-is (the usual resized JPEG). Either side is null when that path
-   failed; the promise rejects only when neither version is usable. */
-function processCharacterFileBoth(file) {
-  return loadFileImage(file).then(async (img) => {
+   choose: the cut-out (transparent PNG — ML first, flood-fill as the
+   fallback) and the original as-is (the usual resized JPEG). Either
+   side is null when that path failed; the promise rejects only when
+   neither version is usable. A 「切り取り中…」 overlay is shown while
+   the cut-out is computed and is always hidden again. */
+async function processCharacterFileBoth(file) {
+  showCuttingOverlay();
+  try {
     let cutout = null;
-    try { cutout = cutoutCharacter(img); } catch (e) { cutout = null; }
+    const mlTimeout = (typeof window !== "undefined" && window.__oshiMlTimeoutMs) || 60000;
+    try { cutout = await withTimeout(mlCutoutCharacter(file), mlTimeout); }
+    catch (e) { cutout = null; }
+    let img = null;
+    try { img = await loadFileImage(file); } catch (e) { img = null; }
+    if (!cutout && img) {
+      try { cutout = cutoutCharacter(img); } catch (e) { cutout = null; }
+    }
     let original = null;
     try { original = await processPhotoFile(file, 600); } catch (e) { original = null; }
     if (!cutout && !original) throw new Error("character processing failed");
     return { cutout, original };
-  });
+  } finally {
+    hideCuttingOverlay();
+  }
 }
 /* ---- character version choice (cut-out vs original) -------------------
    Shown after a character photo is picked, in BOTH the setup wizard and
@@ -2454,6 +2559,11 @@ function doReset() {
   hideAnniOverlay();
   document.getElementById("anniBtn").classList.remove("show");
   mascotEl.style.display = "none";
+  /* leave no photo layer behind at all: clear any running fade and
+     take BOTH slides out of the visible state before the wizard opens,
+     so the stage behind setup can never show a leftover/double image */
+  if (fadeTimer) { clearTimeout(fadeTimer); fadeTimer = null; }
+  front.classList.remove("on"); back.classList.remove("on");
   front.src = ""; back.src = "";
   renderCaption();
   refreshStageUI();
