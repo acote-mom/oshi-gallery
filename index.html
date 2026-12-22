@@ -1179,11 +1179,35 @@ function blobToStoredPng(blob) {
     reader.readAsDataURL(blob);
   });
 }
+/* Phone-first ML input: a full-resolution camera photo (often ~4000px)
+   plus the default ~80MB model can exhaust an in-app browser's memory or
+   blow the timeout, silently dropping back to the weak flood-fill. The
+   character is only ever shown small and stored at max 800px, so feed
+   the model a max-1024px copy and the light quantized model (~40MB).
+   Any failure here just returns the original file for the ML attempt. */
+async function mlInputBlob(file) {
+  try {
+    const img = await loadFileImage(file);
+    const maxSide = Math.max(img.width, img.height);
+    if (!maxSide || maxSide <= 1024) return file;
+    const s = 1024 / maxSide;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(img.width * s));
+    canvas.height = Math.max(1, Math.round(img.height * s));
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+    return blob || file;
+  } catch (e) { return file; }
+}
 async function mlCutoutCharacter(file) {
   const mod = await loadMlBgModule();
   const removeBackground = mod && (mod.removeBackground || mod.default);
   if (typeof removeBackground !== "function") throw new Error("ml api missing");
-  const blob = await removeBackground(file, { output: { format: "image/png" } });
+  const input = await mlInputBlob(file);
+  const blob = await removeBackground(input, {
+    model: "isnet_quint8",
+    output: { format: "image/png" }
+  });
   if (!blob) throw new Error("ml returned nothing");
   return blobToStoredPng(blob);
 }
