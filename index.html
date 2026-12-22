@@ -56,6 +56,8 @@
   /* grid button, top-right corner of the stage */
   #gridBtn { position:absolute; top:calc(env(safe-area-inset-top, 0px) + 10px); right:12px; z-index:7; height:40px; padding:0 14px; border-radius:999px; border:1px solid rgba(255,255,255,.55); background:var(--accSoft); color:#fff; font-size:14px; font-weight:700; letter-spacing:.08em; cursor:pointer; text-shadow:0 1px 4px rgba(0,0,0,.35); box-shadow:0 3px 10px rgba(0,0,0,.25); }
   #gridBtn:active { transform:scale(.94); }
+  #editOpenBtn { position:absolute; top:calc(env(safe-area-inset-top, 0px) + 52px); left:12px; z-index:7; min-height:34px; padding:6px 13px; border-radius:999px; border:1.5px solid var(--acc); background:rgba(10,16,26,.45); color:#fff; font-size:12.5px; font-weight:800; letter-spacing:.06em; cursor:pointer; text-shadow:0 1px 4px rgba(0,0,0,.35); box-shadow:0 3px 10px rgba(0,0,0,.25); }
+  #editOpenBtn:active { transform:scale(.94); }
   /* empty state (no photos yet) */
   #emptyState { position:absolute; inset:0; z-index:5; display:none; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:24px; text-align:center; }
   #emptyState.show { display:flex; }
@@ -147,6 +149,7 @@
   .wizStep.on { display:block; animation:sheetUp .3s ease; }
   .wizStep h2 { font-size:22px; line-height:1.55; margin-bottom:18px; letter-spacing:.04em; }
   .wizStep p { font-size:15px; line-height:1.8; opacity:.92; }
+  .wizHint { font-size:13.5px; line-height:1.7; opacity:.9; background:rgba(255,255,255,.07); border:1px dashed rgba(255,255,255,.28); border-radius:12px; padding:8px 12px; margin:0 0 6px; }
   .wizBtn { display:block; width:100%; margin:10px 0; padding:14px; border-radius:999px; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.08); color:#fff; font-size:17px; font-weight:700; cursor:pointer; }
   .wizBtn.primary { background:var(--acc); border-color:var(--acc); color:var(--accInk); }
   .wizBtn:disabled { opacity:.4; }
@@ -179,6 +182,7 @@
   <div id="anniOverlay"><div id="anniText"></div></div>
   <button id="anniBtn" type="button" aria-label="anniversary replay">✨</button>
   <button id="gridBtn" type="button">▦ 一覧</button>
+  <button id="editOpenBtn" type="button" data-i18n="editOpenBtn">文字入力と記念日</button>
   <button id="prevBtn" class="navBtn" type="button" aria-label="prev">‹</button>
   <button id="nextBtn" class="navBtn" type="button" aria-label="next">›</button>
   <div id="emptyState">
@@ -210,6 +214,7 @@
   <div class="wizStep" id="stepCharPhoto">
     <h2 data-i18n="wizCharPhoto">キャラクターの写真を送ってね</h2>
     <div id="charPreview"><span id="charPreviewEmoji">🐾</span><img id="charPreviewImg" alt=""></div>
+    <p class="wizHint" data-i18n="charPhotoHint">背景が何もない写真だと、きれいに切り取れるよ</p>
     <button class="wizBtn" id="charPhotoBtn" type="button" data-i18n="choosePhoto">写真を選ぶ</button>
     <input id="charInput" type="file" accept="image/*" style="display:none">
     <button class="wizBtn primary" id="charPhotoNext" type="button" data-i18n="next" disabled>次へ</button>
@@ -393,7 +398,7 @@ const DEFAULT_ACCENT = "#8b5cf6";
 const T = {
 ja: {
   wizCharQ:"キャラクターを入れる?", yes:"はい", no:"いいえ",
-  wizCharPhoto:"キャラクターの写真を送ってね", choosePhoto:"写真を選ぶ", next:"次へ",
+  wizCharPhoto:"キャラクターの写真を送ってね", charPhotoHint:"背景が何もない写真だと、きれいに切り取れるよ", choosePhoto:"写真を選ぶ", next:"次へ",
   wizCharName:"キャラクターに呼んでほしい名前を入れてね", namePlaceholder:"名前（ニックネームでもOK）", decide:"決定", skip:"スキップ",
   wizColorQ:"推しカラーは何ですか?", customColor:"好きな色を選ぶ", noneSkip:"なし",
   wizBirthdayQ:"誕生日はいつですか?", month:"月", day:"日",
@@ -413,6 +418,7 @@ ja: {
   anniSetBirthday:"誕生日を設定", anniUnset:"設定なし", anniNeedMsg:"言葉を入れてね",
   anniEditBirthday:"誕生日を編集", anniEditUser:"記念日を編集", anniBdayMsgPh:"空っぽだと自動の言葉になるよ",
   gridBtnText:"一覧", gridTitle:"写真一覧", captionedBadge:"文字入り",
+  editOpenBtn:"文字入力と記念日",
   delTitle:"消しますか?", delYes:"消す", cancelBtn:"やめる", deletedToast:"写真を消したよ", deleteFail:"消せなかったよ",
   dupTitle:"これ一緒だけど載せる?", dupYes:"載せる",
   addedToast:"写真を追加したよ", addFailOne:"その写真は追加できなかったよ", quotaToast:"いっぱいで追加できなかったよ",
@@ -423,7 +429,7 @@ ja: {
 },
 en: {
   wizCharQ:"Add a character?", yes:"Yes", no:"No",
-  wizCharPhoto:"Send a photo of your character", choosePhoto:"Choose a photo", next:"Next",
+  wizCharPhoto:"Send a photo of your character", charPhotoHint:"A photo with a plain, empty background gives the cleanest cutout.", choosePhoto:"Choose a photo", next:"Next",
   wizCharName:"What should the character call you?", namePlaceholder:"Your name or nickname", decide:"OK", skip:"Skip",
   wizColorQ:"What's your bias's color?", customColor:"Pick any color", noneSkip:"None",
   wizBirthdayQ:"When is your birthday?", month:"Month", day:"Day",
@@ -443,6 +449,7 @@ en: {
   anniSetBirthday:"Set birthday", anniUnset:"Not set", anniNeedMsg:"Please enter a message",
   anniEditBirthday:"Edit birthday", anniEditUser:"Edit anniversary", anniBdayMsgPh:"Leave empty for the automatic message",
   gridBtnText:"Photos", gridTitle:"All photos", captionedBadge:"Text",
+  editOpenBtn:"Text & Anniversaries",
   delTitle:"Delete this photo?", delYes:"Delete", cancelBtn:"Cancel", deletedToast:"Photo deleted", deleteFail:"Couldn't delete",
   dupTitle:"This looks the same. Add it anyway?", dupYes:"Add it",
   addedToast:"Photo added", addFailOne:"That photo couldn't be added", quotaToast:"Storage is full, couldn't add",
@@ -453,7 +460,7 @@ en: {
 },
 ko: {
   wizCharQ:"캐릭터를 넣을래?", yes:"네", no:"아니요",
-  wizCharPhoto:"캐릭터 사진을 보내줘", choosePhoto:"사진 선택", next:"다음",
+  wizCharPhoto:"캐릭터 사진을 보내줘", charPhotoHint:"배경이 비어 있는 사진이면 깔끔하게 잘라낼 수 있어요", choosePhoto:"사진 선택", next:"다음",
   wizCharName:"캐릭터가 불러줄 이름을 넣어줘", namePlaceholder:"이름 (닉네임도 OK)", decide:"확인", skip:"건너뛰기",
   wizColorQ:"최애 컬러가 뭐야?", customColor:"좋아하는 색 고르기", noneSkip:"없음",
   wizBirthdayQ:"생일이 언제야?", month:"월", day:"일",
@@ -473,6 +480,7 @@ ko: {
   anniSetBirthday:"생일 설정", anniUnset:"설정 없음", anniNeedMsg:"말을 넣어줘",
   anniEditBirthday:"생일 편집", anniEditUser:"기념일 편집", anniBdayMsgPh:"비워두면 자동 메시지가 나와",
   gridBtnText:"목록", gridTitle:"사진 목록", captionedBadge:"글자",
+  editOpenBtn:"글자 입력과 기념일",
   delTitle:"지울까요?", delYes:"지우기", cancelBtn:"취소", deletedToast:"사진을 지웠어", deleteFail:"지우지 못했어",
   dupTitle:"이거 똑같은데 올릴래?", dupYes:"올리기",
   addedToast:"사진을 추가했어", addFailOne:"그 사진은 추가하지 못했어", quotaToast:"용량이 가득 차서 추가하지 못했어",
@@ -483,7 +491,7 @@ ko: {
 },
 zh: {
   wizCharQ:"要加角色吗？", yes:"要", no:"不要",
-  wizCharPhoto:"发一张角色的照片吧", choosePhoto:"选择照片", next:"下一步",
+  wizCharPhoto:"发一张角色的照片吧", charPhotoHint:"背景空空的照片，抠图效果会更干净哦", choosePhoto:"选择照片", next:"下一步",
   wizCharName:"输入想让角色称呼你的名字", namePlaceholder:"名字（昵称也可以）", decide:"确定", skip:"跳过",
   wizColorQ:"你的应援色是什么？", customColor:"选择喜欢的颜色", noneSkip:"没有",
   wizBirthdayQ:"你的生日是什么时候？", month:"月", day:"日",
@@ -503,6 +511,7 @@ zh: {
   anniSetBirthday:"设置生日", anniUnset:"未设置", anniNeedMsg:"请输入文字",
   anniEditBirthday:"编辑生日", anniEditUser:"编辑纪念日", anniBdayMsgPh:"留空就会用自动留言",
   gridBtnText:"列表", gridTitle:"照片列表", captionedBadge:"有文字",
+  editOpenBtn:"文字输入与纪念日",
   delTitle:"要删除吗？", delYes:"删除", cancelBtn:"取消", deletedToast:"照片删好了", deleteFail:"没能删除",
   dupTitle:"这张一样的，也要加吗？", dupYes:"加上",
   addedToast:"照片加好了", addFailOne:"那张照片没能加上", quotaToast:"空间满了，没能加上",
@@ -517,6 +526,20 @@ function capMsg(n) {
   if (lang === "ko") return n + "장은 한도 때문에 추가하지 못했어";
   if (lang === "zh") return n + " 张因为上限没能加上";
   return n + "枚は上限で追加できなかったよ";
+}
+function addResultMsg(added, failed) {
+  if (lang === "en") return added > 0
+    ? "Added " + added + " photo(s) (" + failed + " couldn't be added)"
+    : "Couldn't add " + failed + " photo(s)";
+  if (lang === "ko") return added > 0
+    ? added + "장 추가했어 (" + failed + "장은 추가하지 못했어)"
+    : failed + "장 모두 추가하지 못했어";
+  if (lang === "zh") return added > 0
+    ? "加了 " + added + " 张（" + failed + " 张没能加上）"
+    : failed + " 张都没能加上";
+  return added > 0
+    ? added + "枚追加したよ（" + failed + "枚は追加できなかったよ）"
+    : failed + "枚とも追加できなかったよ";
 }
 function countMsg(n) {
   if (lang === "en") return n + " photo(s)";
@@ -675,6 +698,18 @@ function toast(msg) {
 }
 
 /* ================= image helpers ================= */
+function readFileAsDataURL(file) {
+  return new Promise((resolve, reject) => {
+    if (!file) { reject(new Error("no file")); return; }
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error || new Error("read failed"));
+    reader.onload = () => {
+      if (reader.result) resolve(reader.result);
+      else reject(new Error("empty file read"));
+    };
+    reader.readAsDataURL(file);
+  });
+}
 function processPhotoFile(file, maxDim) {
   return new Promise((resolve, reject) => {
     if (!file) { reject(new Error("no file")); return; }
@@ -685,6 +720,7 @@ function processPhotoFile(file, maxDim) {
       img.onerror = () => reject(new Error("image load failed"));
       img.onload = () => {
         try {
+          if (!img.width || !img.height) { reject(new Error("image has no size")); return; }
           const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
           const width = Math.max(1, Math.round(img.width * scale));
           const height = Math.max(1, Math.round(img.height * scale));
@@ -692,7 +728,25 @@ function processPhotoFile(file, maxDim) {
           canvas.width = width; canvas.height = height;
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, width, height);
-          resolve(canvas.toDataURL("image/jpeg", 0.72));
+          /* A failed decode/draw (e.g. some HEIC photos on iOS) can
+             leave the canvas fully transparent WITHOUT throwing, and
+             toDataURL then returns a useless empty string. Detect both
+             so the caller can fall back to the original file instead
+             of silently storing (or dropping) a blank photo. */
+          try {
+            const probe = ctx.getImageData(0, 0, width, height).data;
+            let anyOpaque = false;
+            for (let i = 3; i < probe.length; i += 3988) {
+              if (probe[i] > 0) { anyOpaque = true; break; }
+            }
+            if (!anyOpaque) { reject(new Error("canvas came out blank")); return; }
+          } catch (probeErr) { /* if we cannot probe, trust the draw */ }
+          const url = canvas.toDataURL("image/jpeg", 0.72);
+          if (!url || url === "data:," || url.length < 12) {
+            reject(new Error("canvas export failed"));
+            return;
+          }
+          resolve(url);
         } catch (e) { reject(e); }
       };
       img.src = reader.result;
@@ -701,12 +755,21 @@ function processPhotoFile(file, maxDim) {
   });
 }
 /* ---- character cut-out ------------------------------------------------
-   Pure pixel pass (testable without a DOM): flood-fill from every edge
-   pixel through pixels whose colour is close to the background colour
-   (averaged from the corners) and make them transparent. Kept pixels
-   that touch the removed area are feathered by how close they are to
-   the background colour, so the cut edge stays soft. Returns the
-   bounding box of the remaining subject, or null if nothing remains. */
+   Pure pixel pass (testable without a DOM), best effort:
+   1. The reference background colour is averaged from the corners and
+      the flood tolerance ADAPTS to how much the border pixels vary
+      around it (tight for a clean flat background, looser for a noisy
+      one) instead of one fixed value.
+   2. Flood-fill from every edge removes only background CONNECTED to
+      the border, so a background-coloured part enclosed by the subject
+      (a white paw) always survives.
+   3. Tiny background-coloured specks that still touch the border are
+      removed as small connected components (border-touching only, so
+      enclosed subject parts are never candidates).
+   4. Edge pixels are decontaminated (their colour is un-blended from
+      the background colour) and the alpha edge is feathered, then
+      smoothed with a small blur at boundary pixels only.
+   Returns the bounding box of the remaining subject, or null. */
 function cutoutPixels(d, w, h) {
   const N = w * h;
   if (!N) return null;
@@ -723,17 +786,34 @@ function cutoutPixels(d, w, h) {
     }
   }
   if (cnt) { br /= cnt; bgc /= cnt; bb /= cnt; } else { br = 255; bgc = 255; bb = 255; }
-  const TOL = 42; // colour distance still treated as background
-  const distAt = (p) => {
+  // cached colour distance to the reference background, per pixel
+  const dist = new Float32Array(N);
+  for (let p = 0; p < N; p++) {
     const i = p * 4;
     const dr = d[i] - br, dg = d[i + 1] - bgc, db = d[i + 2] - bb;
-    return Math.sqrt(dr * dr + dg * dg + db * db);
+    dist[p] = Math.sqrt(dr * dr + dg * dg + db * db);
+  }
+  // adaptive tolerance: RMS spread of the border pixels that look like
+  // background around the reference colour (clean flat bg -> small
+  // spread -> tight tolerance; noisy bg -> larger spread -> looser,
+  // but always capped so a subject is never swallowed wholesale)
+  let sumSq = 0, samples = 0;
+  const borderSample = (p) => {
+    if (d[p * 4 + 3] < 10) return;
+    const dd = dist[p];
+    if (dd <= 160) { sumSq += dd * dd; samples++; }
   };
+  for (let x = 0; x < w; x++) { borderSample(x); borderSample((h - 1) * w + x); }
+  for (let y = 0; y < h; y++) { borderSample(y * w); borderSample(y * w + (w - 1)); }
+  const sigma = samples >= 8 ? Math.sqrt(sumSq / samples) : 8;
+  const TOL = Math.min(100, Math.max(36, 30 + 1.1 * sigma));
+  const isBg = (p) => d[p * 4 + 3] < 10 || dist[p] <= TOL;
+  // pass 1: flood-fill the border-connected background
   const removed = new Uint8Array(N);
   const stack = [];
   const pushIfBg = (p) => {
     if (removed[p]) return;
-    if (d[p * 4 + 3] < 10 || distAt(p) <= TOL) { removed[p] = 1; stack.push(p); }
+    if (isBg(p)) { removed[p] = 1; stack.push(p); }
   };
   for (let x = 0; x < w; x++) { pushIfBg(x); pushIfBg((h - 1) * w + x); }
   for (let y = 0; y < h; y++) { pushIfBg(y * w); pushIfBg(y * w + (w - 1)); }
@@ -745,19 +825,97 @@ function cutoutPixels(d, w, h) {
     if (y > 0) pushIfBg(p - w);
     if (y < h - 1) pushIfBg(p + w);
   }
-  const FEATHER = TOL * 1.9;
-  let minX = w, minY = h, maxX = -1, maxY = -1;
+  // pass 1.5: speck cleanup — small background-coloured components
+  // that still touch the image border (leftover islands near edges).
+  // Only border-touching components are visited, and only when tiny,
+  // so enclosed subject parts (white paws) can never be eaten.
+  const SPECK_TOL = TOL * 1.45;
+  const SPECK_MAX = Math.max(12, Math.min(150, Math.round(N * 0.00015)));
+  const seen = new Uint8Array(N);
+  const comp = [];
+  const visitSpeck = (seed) => {
+    comp.length = 0;
+    const st = [seed];
+    seen[seed] = 1;
+    while (st.length) {
+      const p = st.pop();
+      comp.push(p);
+      const x = p % w, y = (p / w) | 0;
+      const nb = [];
+      if (x > 0) nb.push(p - 1);
+      if (x < w - 1) nb.push(p + 1);
+      if (y > 0) nb.push(p - w);
+      if (y < h - 1) nb.push(p + w);
+      for (const q of nb) {
+        if (!seen[q] && !removed[q] && d[q * 4 + 3] >= 10 && dist[q] <= SPECK_TOL) {
+          seen[q] = 1; st.push(q);
+        }
+      }
+    }
+    if (comp.length <= SPECK_MAX) for (const p of comp) removed[p] = 1;
+  };
+  for (let x = 0; x < w; x++) {
+    for (const p of [x, (h - 1) * w + x]) {
+      if (!seen[p] && !removed[p] && d[p * 4 + 3] >= 10 && dist[p] <= SPECK_TOL) visitSpeck(p);
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    for (const p of [y * w, y * w + (w - 1)]) {
+      if (!seen[p] && !removed[p] && d[p * 4 + 3] >= 10 && dist[p] <= SPECK_TOL) visitSpeck(p);
+    }
+  }
+  // pass 2: decontaminate + feather the cut edge. Only kept pixels that
+  // touch the removed area are touched, so enclosed subject colours
+  // (a white paw inside the outline) keep their full colour and alpha.
+  const FEATHER = TOL * 2.0;
+  const touchesRemoved = (p, x, y) =>
+    (x > 0 && removed[p - 1]) || (x < w - 1 && removed[p + 1]) ||
+    (y > 0 && removed[p - w]) || (y < h - 1 && removed[p + w]);
   for (let p = 0; p < N; p++) {
     const i = p * 4;
     if (removed[p]) { d[i + 3] = 0; continue; }
+    if (d[i + 3] < 10) continue;
     const x = p % w, y = (p / w) | 0;
-    const nearEdge = (x > 0 && removed[p - 1]) || (x < w - 1 && removed[p + 1]) ||
-                     (y > 0 && removed[p - w]) || (y < h - 1 && removed[p + w]);
-    if (nearEdge) {
-      const dd = distAt(p);
-      if (dd < FEATHER) d[i + 3] = Math.round(d[i + 3] * Math.max(0, (dd - TOL) / (FEATHER - TOL)));
+    if (!touchesRemoved(p, x, y)) continue;
+    const dd = dist[p];
+    if (dd >= FEATHER) continue;
+    let a = (dd - TOL) / (FEATHER - TOL);
+    if (a < 0) a = 0; else if (a > 1) a = 1;
+    if (a >= 0.15) {
+      // un-blend: observed = fg*a + bg*(1-a)  =>  fg = (obs - bg*(1-a))/a
+      const inv = 1 - a;
+      for (let c = 0; c < 3; c++) {
+        const bgv = c === 0 ? br : (c === 1 ? bgc : bb);
+        let fg = (d[i + c] - bgv * inv) / a;
+        d[i + c] = fg < 0 ? 0 : (fg > 255 ? 255 : Math.round(fg));
+      }
     }
-    if (d[i + 3] > 10) {
+    d[i + 3] = Math.round(d[i + 3] * a);
+  }
+  // pass 2.5: smooth the alpha edge — 3x3 alpha average blended in at
+  // boundary pixels only, so the outline has no jagged steps
+  const alphaBefore = new Uint8Array(N);
+  for (let p = 0; p < N; p++) alphaBefore[p] = d[p * 4 + 3];
+  for (let p = 0; p < N; p++) {
+    if (removed[p] || d[p * 4 + 3] < 10) continue;
+    const x = p % w, y = (p / w) | 0;
+    if (!touchesRemoved(p, x, y)) continue;
+    let sum = 0, n = 0;
+    for (let dy = -1; dy <= 1; dy++) {
+      const yy = y + dy;
+      if (yy < 0 || yy >= h) continue;
+      for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx;
+        if (xx < 0 || xx >= w) continue;
+        sum += alphaBefore[yy * w + xx]; n++;
+      }
+    }
+    if (n) d[p * 4 + 3] = Math.round(0.5 * alphaBefore[p] + 0.5 * (sum / n));
+  }
+  let minX = w, minY = h, maxX = -1, maxY = -1;
+  for (let p = 0; p < N; p++) {
+    if (d[p * 4 + 3] > 10) {
+      const x = p % w, y = (p / w) | 0;
       if (x < minX) minX = x;
       if (x > maxX) maxX = x;
       if (y < minY) minY = y;
@@ -767,11 +925,14 @@ function cutoutPixels(d, w, h) {
   if (maxX < 0) return null;
   return { minX, minY, maxX, maxY };
 }
-/* Draw an uploaded character image, cut the background out, trim to the
-   subject and return a transparent PNG data URL (max dimension ~800px). */
+/* Draw an uploaded character image, cut the background out, trim to
+   the subject and return a transparent PNG data URL. Processing runs
+   at up to ~1200px for a cleaner edge; the stored result is capped at
+   ~800px so localStorage stays lean. */
 function cutoutCharacter(img) {
-  const MAXD = 800;
-  const scale = Math.min(1, MAXD / Math.max(img.width, img.height));
+  const PROC = 1200;
+  const STORE = 800;
+  const scale = Math.min(1, PROC / Math.max(img.width, img.height));
   const w = Math.max(1, Math.round(img.width * scale));
   const h = Math.max(1, Math.round(img.height * scale));
   const canvas = document.createElement("canvas");
@@ -786,9 +947,18 @@ function cutoutCharacter(img) {
   const tx = Math.max(0, box.minX - pad), ty = Math.max(0, box.minY - pad);
   const tw = Math.min(w, box.maxX + 1 + pad) - tx;
   const th = Math.min(h, box.maxY + 1 + pad) - ty;
-  const out = document.createElement("canvas");
+  let out = document.createElement("canvas");
   out.width = tw; out.height = th;
   out.getContext("2d").drawImage(canvas, tx, ty, tw, th, 0, 0, tw, th);
+  if (Math.max(tw, th) > STORE) {
+    const s2 = STORE / Math.max(tw, th);
+    const sw = Math.max(1, Math.round(tw * s2));
+    const sh = Math.max(1, Math.round(th * s2));
+    const small = document.createElement("canvas");
+    small.width = sw; small.height = sh;
+    small.getContext("2d").drawImage(out, 0, 0, sw, sh);
+    out = small;
+  }
   return out.toDataURL("image/png");
 }
 /* Character upload entry point: cut-out PNG when possible; any failure
@@ -1010,7 +1180,8 @@ document.getElementById("wizAddBtn").addEventListener("click", () => {
   document.getElementById("wizPhotoInput").click();
 });
 document.getElementById("wizPhotoInput").addEventListener("change", async (e) => {
-  const files = e.target.files;
+  /* Snapshot before clearing value — see the photoInput handler. */
+  const files = Array.prototype.slice.call(e.target.files || []);
   e.target.value = "";
   await handlePhotoFiles(files, "wizard");
   updateWizPhotoCount();
@@ -1139,6 +1310,7 @@ document.getElementById("stage").addEventListener("pointerdown", (e) => {
   if (e.target.closest("#anniBtn")) return;
   if (e.target.closest(".navBtn")) return;
   if (e.target.closest("#gridBtn")) return;
+  if (e.target.closest("#editOpenBtn")) return;
   if (e.target.closest("#emptyState")) return;
   openEditor();
 });
@@ -1175,18 +1347,32 @@ async function handlePhotoFiles(fileList, from) {
   photoAddFrom = from;
   const files = Array.prototype.slice.call(fileList || []);
   if (!files.length) return 0;
-  let added = 0, capped = 0, lastEntry = null;
+  let added = 0, capped = 0, failed = 0, quotaHit = false, lastEntry = null;
   for (const file of files) {
     if (photos.length >= MAX_PHOTOS) { capped++; continue; }
-    let src;
+    /* Per-file isolation: one bad file must never kill the batch, and
+       no failure may pass silently. If the canvas resize fails (HEIC
+       decode quirks, iOS canvas/memory limits), fall back to storing
+       the file's original data URL so the photo still gets in. */
+    let src = null;
     try { src = await processPhotoFile(file, 900); }
-    catch (e) { toast(t("addFailOne")); continue; }
+    catch (e) { src = null; }
+    if (!src) {
+      try { src = await readFileAsDataURL(file); }
+      catch (e) { src = null; }
+    }
+    if (!src) { failed++; continue; }
     const entry = { id: makePhotoId(), src: src };
-    if (await isDuplicatePhoto(src)) {
+    /* The duplicate check must never block an add: any error inside
+       fingerprinting is treated as "not a duplicate". */
+    let dup = false;
+    try { dup = await isDuplicatePhoto(src); }
+    catch (e) { dup = false; }
+    if (dup) {
       const ok = await askDuplicate(entry);
       if (!ok) continue;
     }
-    if (!commitPhoto(entry)) { toast(t("quotaToast")); break; }
+    if (!commitPhoto(entry)) { failed++; quotaHit = true; break; }
     added++; lastEntry = entry;
   }
   if (added > 0) {
@@ -1206,12 +1392,20 @@ async function handlePhotoFiles(fileList, from) {
       if (order.indexOf(idx) < 0) order.push(idx);
     }
   }
+  /* failure reporting goes after the success toast so it stays
+     visible: how many made it and how many did not — never silence */
+  if (failed > 0) toast(addResultMsg(added, failed));
+  if (quotaHit) toast(t("quotaToast"));
   /* the cap notice goes last so it is the toast that stays visible */
   if (capped > 0) toast(capMsg(capped));
   return added;
 }
 document.getElementById("photoInput").addEventListener("change", async (e) => {
-  const files = e.target.files;
+  /* Snapshot the FileList into a plain array BEFORE clearing the
+     input: on iOS Safari/WKWebView, setting value="" can empty a
+     previously captured FileList, which made every add silently
+     see zero files. */
+  const files = Array.prototype.slice.call(e.target.files || []);
   e.target.value = "";
   await handlePhotoFiles(files, photoAddFrom);
 });
@@ -1533,6 +1727,12 @@ function closeGridAndResume() {
 }
 document.getElementById("gridBtn").addEventListener("pointerdown", (e) => { e.stopPropagation(); });
 document.getElementById("gridBtn").addEventListener("click", () => { if (galleryActive) openGrid(); });
+
+/* 「文字入力と記念日」 button: opens the same editor sheet a photo tap
+   opens — for the current photo, or the settings-only (nophoto)
+   variant in the 0-photo empty state, exactly like the 設定 path */
+document.getElementById("editOpenBtn").addEventListener("pointerdown", (e) => { e.stopPropagation(); });
+document.getElementById("editOpenBtn").addEventListener("click", () => { if (galleryActive) openEditor(); });
 document.getElementById("gridCloseBtn").addEventListener("click", closeGridAndResume);
 
 /* bulk delete: here every photo is user-added, so this clears them all
