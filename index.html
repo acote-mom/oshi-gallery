@@ -31,6 +31,9 @@
   #appTitle { position:absolute; top:calc(env(safe-area-inset-top, 0px) + 12px); left:16px; max-width:calc(100vw - 180px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:"Shippori Mincho", serif; font-weight:800; font-size:22px; letter-spacing:.3em; color:#fff; text-shadow:0 2px 10px rgba(0,0,0,.55); pointer-events:auto; cursor:pointer; touch-action:none; z-index:5; transition:opacity .18s ease, transform .18s ease; }
   /* long-press feedback while holding the title (same feel as the mascot) */
   #appTitle.pressing { opacity:.72; transform:scale(1.04); }
+  /* invisible long-press target that stays in the title's place when the
+     title is set to "none", so the rename panel can always be reopened */
+  #titleHit { position:absolute; top:calc(env(safe-area-inset-top, 0px) + 4px); left:8px; width:min(240px, calc(100vw - 180px)); height:52px; min-height:44px; z-index:5; touch-action:none; display:none; cursor:pointer; }
   #captionBand { position:absolute; left:0; right:0; bottom:24%; display:flex; justify-content:center; pointer-events:none; z-index:4; padding:0 18px; transition:bottom .3s ease; }
   #stage.editing #captionBand { bottom:56%; }
   #captionText { max-width:92%; text-align:center; font-size:30px; line-height:1.5; word-break:keep-all; overflow-wrap:break-word; color:#fff; text-shadow:0 2px 6px rgba(0,0,0,.75), 0 0 22px rgba(0,0,0,.45); white-space:pre-wrap; }
@@ -122,9 +125,11 @@
   .anniFormRow { display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap; }
   .anniFormRow select { background:rgba(255,255,255,.1); color:#fff; border:1px solid rgba(255,255,255,.3); border-radius:8px; font-size:15px; padding:8px; }
   .anniFormRow select option { color:#000; }
-  #anniMsg, #anniEditMsg { width:100%; margin-top:10px; border-radius:10px; border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.08); color:#fff; font-size:16px; padding:10px; }
-  #anniMsg::placeholder, #anniEditMsg::placeholder { color:rgba(255,255,255,.45); }
+  #anniMsg, #anniEditMsg, #bdayMsg { width:100%; margin-top:10px; border-radius:10px; border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.08); color:#fff; font-size:16px; padding:10px; }
+  #anniMsg::placeholder, #anniEditMsg::placeholder, #bdayMsg::placeholder { color:rgba(255,255,255,.45); }
   #anniAddBtn { margin-top:10px; width:100%; }
+  /* birthday settings button at the top of the anniversary section */
+  #bdayOpenBtn { width:100%; margin-bottom:10px; }
   #anniList { margin-top:12px; max-height:36vh; overflow-y:auto; -webkit-overflow-scrolling:touch; }
   .anniTag { font-size:10px; font-weight:700; color:var(--accInk); background:var(--acc); border-radius:999px; padding:2px 7px; white-space:nowrap; }
   .anniTag.usr { background:#a5b4fc; color:#1e1b4b; }
@@ -136,6 +141,9 @@
   .anniItem .anniDate { color:var(--accText); font-weight:700; white-space:nowrap; }
   .anniItem .anniMsgText { flex:1; word-break:break-all; }
   #anniEmpty { font-size:12px; opacity:.65; text-align:center; padding:6px 0 2px; }
+  /* character recovery: add a character from the editor when none exists */
+  #charAddZone { margin-top:16px; }
+  #charAddBtn { width:100%; }
   /* reset (まっさら): the very bottom of the caption editor sheet */
   .resetZone { margin-top:20px; border-top:1px solid rgba(255,255,255,.16); padding-top:14px; }
   #resetBtn { width:100%; }
@@ -151,10 +159,12 @@
   #bulkDeleteBtn.isEmpty { opacity:.45; }
   /* confirm panels' images */
   #dupImg { display:block; max-width:72%; max-height:42dvh; margin:2px auto 10px; border-radius:14px; object-fit:contain; box-shadow:0 6px 18px rgba(0,0,0,.45); background:#12222f; }
+  #charConfirmImg { display:block; max-width:72%; max-height:42dvh; margin:2px auto 10px; border-radius:14px; object-fit:contain; box-shadow:0 6px 18px rgba(0,0,0,.45); background:#12222f; }
   /* character change panel (long-press the mascot) */
   #charPanelImg { display:block; max-width:60%; max-height:30dvh; margin:2px auto 10px; object-fit:contain; filter:drop-shadow(0 6px 14px rgba(0,0,0,.35)); }
   #charPanelNameInput { width:100%; margin-top:10px; border-radius:10px; border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.08); color:#fff; font-size:16px; padding:10px; }
   #charPanelNameInput::placeholder { color:rgba(255,255,255,.45); }
+  #charNoneConfirm p { text-align:center; font-size:15px; line-height:1.6; margin:8px 0 2px; }
   /* title rename panel (long-press the stage title) */
   #titleInput { width:100%; margin:2px 0 12px; border-radius:10px; border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.08); color:#fff; font-size:16px; padding:10px; }
   #titleInput::placeholder { color:rgba(255,255,255,.45); }
@@ -186,6 +196,12 @@
   .wizStep p { font-size:15px; line-height:1.8; opacity:.92; }
   #stepCharPhoto .wizHint { font-size:22px; font-weight:700; line-height:1.55; letter-spacing:.04em; opacity:1; margin:0 0 18px; }
   .wizNote { font-size:13.5px; line-height:1.7; opacity:.9; margin-top:14px; }
+  /* tutorial (the wizard's final guide step): biggest heading, then
+     small sections with bullet lines */
+  .guideMainTitle { font-size:27px !important; }
+  .guideBlock { margin:0 0 16px; text-align:left; }
+  .guideBlock h3 { font-size:17px; color:var(--accText); letter-spacing:.05em; margin-bottom:6px; }
+  .guideBlock p { font-size:14.5px; line-height:1.75; opacity:.95; }
   .wizBtn { display:block; width:100%; margin:10px 0; padding:14px; border-radius:999px; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.08); color:#fff; font-size:17px; font-weight:700; cursor:pointer; }
   .wizBtn.primary { background:var(--acc); border-color:var(--acc); color:var(--accInk); }
   .wizBtn:disabled { opacity:.4; }
@@ -214,6 +230,7 @@
   <img class="slide" id="slideB" alt="">
   <div id="vignette"></div>
   <div id="appTitle">推しギャラリー</div>
+  <div id="titleHit"></div>
   <div id="captionBand"><div id="captionText"></div></div>
   <div id="anniOverlay"><div id="anniText"></div></div>
   <button id="anniBtn" type="button" aria-label="anniversary replay">✨</button>
@@ -286,9 +303,23 @@
     <button class="wizBtn" id="wizPhotoNext" type="button" data-i18n="next">次へ</button>
   </div>
   <div class="wizStep" id="stepGuide">
-    <h2 data-i18n="wizGuideTitle">文字入力と記念日</h2>
-    <p data-i18n="guideBody">写真をタップすると、その写真に文字を入れられるよ。記念日の設定もその画面の中にあるよ。特別な日には、最初の写真にメッセージが出るよ。</p>
-    <p class="wizNote" id="guideCharNote" data-i18n="guideCharNote" style="display:none">キャラクターを変えたくなったら、キャラクターを長押しすると変更できるよ</p>
+    <h2 class="guideMainTitle" data-i18n="tutTitle">簡単なチュートリアル</h2>
+    <div class="guideBlock">
+      <h3 data-i18n="tutSec1">1. ギャラリー名</h3>
+      <p data-i18n="tutS1a">・左上のギャラリーを長押しすると変更できるよ</p>
+      <p data-i18n="tutS1b">・なしにも設定できるよ</p>
+    </div>
+    <div class="guideBlock">
+      <h3 data-i18n="tutSec2">2. 写真追加と文字入力と記念日</h3>
+      <p data-i18n="tutS2a">・右上から追加、または写真を長押しすると追加で写真が入れれるようになるよ。</p>
+      <p data-i18n="tutS2b">・入れたい文字を入れれるようになるよ。</p>
+      <p data-i18n="tutS2c">・記念日もその中に書き込めるようになっているよ</p>
+    </div>
+    <div class="guideBlock">
+      <h3 data-i18n="tutSec3">キャラクター変更</h3>
+      <p data-i18n="tutS3a">・キャラクターを長押しするとキャラクターが変更できるよ</p>
+      <p data-i18n="tutS3b">・キャラクターをなしにすることもできるよ</p>
+    </div>
     <button class="wizBtn primary" id="wizStart" type="button" data-i18n="start">はじめる</button>
   </div>
 </div>
@@ -329,6 +360,7 @@
   <div id="photoMsg" class="photoOnly"></div>
   <button id="anniOpenBtn" type="button" data-i18n="anniOpen">記念日</button>
   <div id="anniPanel">
+    <button class="abtn" id="bdayOpenBtn" type="button" data-i18n="bdayChange">誕生日を変更する</button>
     <h3 data-i18n="anniTitle">記念日のメッセージ</h3>
     <div class="anniFormRow">
       <select id="anniMonth"></select><span data-i18n="month">月</span>
@@ -349,6 +381,11 @@
       </div>
     </div>
     <div id="anniList"></div>
+  </div>
+  <!-- character recovery: shown only while no character exists -->
+  <div id="charAddZone" style="display:none">
+    <button class="abtn" id="charAddBtn" type="button" data-i18n="charAdd">キャラクターを追加する</button>
+    <input id="charAddInput" type="file" accept="image/*" style="display:none">
   </div>
   <!-- まっさら (reset): always the very bottom of the editor sheet -->
   <div class="resetZone">
@@ -429,6 +466,16 @@
     <button class="abtn" id="charNameSaveBtn" type="button" data-i18n="charNameSave">名前を変更する</button>
   </div>
   <div class="rowBtns">
+    <button class="abtn danger" id="charNoneBtn" type="button" data-i18n="charNone">キャラクターをなしにする</button>
+  </div>
+  <div id="charNoneConfirm" style="display:none">
+    <p data-i18n="charNoneQ">キャラクターをなしにしますか?</p>
+    <div class="rowBtns">
+      <button class="abtn" id="charNoneNoBtn" type="button" data-i18n="noBtn">いいえ</button>
+      <button class="abtn danger" id="charNoneYesBtn" type="button" data-i18n="yesBtn">はい</button>
+    </div>
+  </div>
+  <div class="rowBtns">
     <button class="abtn" id="charPanelCloseBtn" type="button" data-i18n="cancelBtn">やめる</button>
   </div>
   <input id="charPanelInput" type="file" accept="image/*" style="display:none">
@@ -442,6 +489,39 @@
   <div class="rowBtns">
     <button class="abtn" id="titleCancelBtn" type="button" data-i18n="cancelBtn">やめる</button>
     <button class="abtn primary" id="titleSaveBtn" type="button" data-i18n="titleSave">保存</button>
+  </div>
+  <div class="rowBtns">
+    <button class="abtn danger" id="titleNoneBtn" type="button" data-i18n="titleNone">名前をなしにする</button>
+  </div>
+</div>
+
+<!-- birthday settings panel (opened from the editor's anniversary section) -->
+<div class="modal confirmModal" id="birthdayModal">
+  <div class="panelBg"><img class="panelBgImg" alt=""></div>
+  <h2 data-i18n="bdayPanelTitle">誕生日の設定</h2>
+  <div class="anniFormRow">
+    <select id="bdayMonth"></select><span data-i18n="month">月</span>
+    <select id="bdayDay"></select><span data-i18n="day">日</span>
+  </div>
+  <input id="bdayMsg" type="text" maxlength="60">
+  <div class="rowBtns">
+    <button class="abtn" id="bdayCancelBtn" type="button" data-i18n="cancelBtn">やめる</button>
+    <button class="abtn primary" id="bdaySaveBtn" type="button" data-i18n="save">保存する</button>
+  </div>
+  <div class="rowBtns">
+    <button class="abtn danger" id="bdayNoneBtn" type="button" data-i18n="bdayNone">誕生日をなしにする</button>
+  </div>
+</div>
+
+<!-- character photo confirmation: shown right after a photo is picked,
+     BEFORE any cut-out processing starts -->
+<div class="modal confirmModal" id="charConfirmModal">
+  <div class="panelBg"><img class="panelBgImg" alt=""></div>
+  <h2 data-i18n="charConfirmQ">これでいい?</h2>
+  <img id="charConfirmImg" alt="">
+  <div class="rowBtns">
+    <button class="abtn" id="charConfirmCancelBtn" type="button" data-i18n="charConfirmCancel">キャンセル</button>
+    <button class="abtn primary" id="charConfirmOkBtn" type="button" data-i18n="charConfirmOk">OK</button>
   </div>
 </div>
 
@@ -492,9 +572,17 @@ ja: {
   wizColorQ:"推しカラーは何ですか?", customColor:"好きな色を選ぶ", noneSkip:"なし",
   wizBirthdayQ:"誕生日はいつですか?", month:"月", day:"日",
   wizPhotoTitle:"ここから写真を追加してね", addPhotos:"写真を追加",
-  wizGuideTitle:"文字入力と記念日",
-  guideBody:"写真をタップすると、その写真に文字を入れられるよ。記念日の設定もその画面の中にあるよ。特別な日には、最初の写真にメッセージが出るよ。",
-  guideCharNote:"キャラクターを変えたくなったら、キャラクターを長押しすると変更できるよ",
+  tutTitle:"簡単なチュートリアル",
+  tutSec1:"1. ギャラリー名",
+  tutS1a:"・左上のギャラリーを長押しすると変更できるよ",
+  tutS1b:"・なしにも設定できるよ",
+  tutSec2:"2. 写真追加と文字入力と記念日",
+  tutS2a:"・右上から追加、または写真を長押しすると追加で写真が入れれるようになるよ。",
+  tutS2b:"・入れたい文字を入れれるようになるよ。",
+  tutS2c:"・記念日もその中に書き込めるようになっているよ",
+  tutSec3:"キャラクター変更",
+  tutS3a:"・キャラクターを長押しするとキャラクターが変更できるよ",
+  tutS3b:"・キャラクターをなしにすることもできるよ",
   start:"はじめる",
   emptyTitle:"まだ写真がないよ", settings:"設定",
   editorTitle:"文字を入れる", capPlaceholder:"この写真に入れたい文字を書いてね",
@@ -517,8 +605,13 @@ ja: {
   resetQ1:"1番初めの状態に戻りますがいいですか?", resetQ2:"ほんとにいいですか?", yesBtn:"はい", noBtn:"いいえ",
   charPanelTitle:"キャラクターの変更", charPhotoChange:"写真を変更する", charNameSave:"名前を変更する",
   charChangedToast:"キャラクターを変更したよ", charNameChangedToast:"名前を変更したよ",
+  charNone:"キャラクターをなしにする", charNoneQ:"キャラクターをなしにしますか?", charNoneToast:"キャラクターをなしにしたよ",
+  charAdd:"キャラクターを追加する", charAddedToast:"キャラクターを追加したよ",
+  charConfirmQ:"これでいい?", charConfirmOk:"OK", charConfirmCancel:"キャンセル",
   charChoiceTitle:"どっちがいい?", charChoiceCutout:"透過した方", charChoiceOriginal:"そのまま", charChoiceConfirm:"これにする", cuttingText:"切り取り中…",
-  titlePanelTitle:"タイトルの変更", titleSave:"保存", titleChangedToast:"タイトルを変更したよ"
+  titlePanelTitle:"タイトルの変更", titleSave:"保存", titleChangedToast:"タイトルを変更したよ",
+  titleNone:"名前をなしにする", titleNoneToast:"名前をなしにしたよ",
+  bdayChange:"誕生日を変更する", bdayPanelTitle:"誕生日の設定", bdayNone:"誕生日をなしにする", bdayNoneToast:"誕生日をなしにしたよ"
 },
 en: {
   wizCharQ:"Add a character?", yes:"Yes", no:"No",
@@ -527,9 +620,17 @@ en: {
   wizColorQ:"What's your bias's color?", customColor:"Pick any color", noneSkip:"None",
   wizBirthdayQ:"When is your birthday?", month:"Month", day:"Day",
   wizPhotoTitle:"Add your photos here", addPhotos:"Add photos",
-  wizGuideTitle:"Text & Anniversaries",
-  guideBody:"Tap a photo to add text to it. Anniversary settings are in that same panel. On a special day, a message appears on the first photo.",
-  guideCharNote:"If you ever want to change your character, just press and hold the character to change it.",
+  tutTitle:"Quick tutorial",
+  tutSec1:"1. Gallery name",
+  tutS1a:"・Press and hold the gallery name at the top left to change it",
+  tutS1b:"・You can also set it to none",
+  tutSec2:"2. Adding photos, text & anniversaries",
+  tutS2a:"・Add from the top right, or press and hold a photo to add more photos.",
+  tutS2b:"・You can put any text you like on a photo.",
+  tutS2c:"・Anniversaries can be written in there too",
+  tutSec3:"Changing the character",
+  tutS3a:"・Press and hold the character to change it",
+  tutS3b:"・You can also set the character to none",
   start:"Start",
   emptyTitle:"No photos yet", settings:"Settings",
   editorTitle:"Add text", capPlaceholder:"Write text for this photo",
@@ -552,8 +653,13 @@ en: {
   resetQ1:"This will go back to the very beginning. Is that OK?", resetQ2:"Are you really sure?", yesBtn:"Yes", noBtn:"No",
   charPanelTitle:"Change character", charPhotoChange:"Change photo", charNameSave:"Save name",
   charChangedToast:"Character changed", charNameChangedToast:"Name changed",
+  charNone:"Remove the character", charNoneQ:"Remove the character?", charNoneToast:"Character removed",
+  charAdd:"Add a character", charAddedToast:"Character added",
+  charConfirmQ:"Is this the one?", charConfirmOk:"OK", charConfirmCancel:"Cancel",
   charChoiceTitle:"Which one do you like?", charChoiceCutout:"Cut out", charChoiceOriginal:"Original", charChoiceConfirm:"Use this one", cuttingText:"Cutting out…",
-  titlePanelTitle:"Change title", titleSave:"Save", titleChangedToast:"Title changed"
+  titlePanelTitle:"Change title", titleSave:"Save", titleChangedToast:"Title changed",
+  titleNone:"Remove the name", titleNoneToast:"Name removed",
+  bdayChange:"Change birthday", bdayPanelTitle:"Birthday settings", bdayNone:"Remove birthday", bdayNoneToast:"Birthday removed"
 },
 ko: {
   wizCharQ:"캐릭터를 넣을래?", yes:"네", no:"아니요",
@@ -562,9 +668,17 @@ ko: {
   wizColorQ:"최애 컬러가 뭐야?", customColor:"좋아하는 색 고르기", noneSkip:"없음",
   wizBirthdayQ:"생일이 언제야?", month:"월", day:"일",
   wizPhotoTitle:"여기서 사진을 추가해줘", addPhotos:"사진 추가",
-  wizGuideTitle:"글자 입력과 기념일",
-  guideBody:"사진을 누르면 그 사진에 글자를 넣을 수 있어. 기념일 설정도 그 화면 안에 있어. 특별한 날에는 첫 사진에 메시지가 나와.",
-  guideCharNote:"캐릭터를 바꾸고 싶어지면, 캐릭터를 길게 누르면 변경할 수 있어",
+  tutTitle:"간단한 튜토리얼",
+  tutSec1:"1. 갤러리 이름",
+  tutS1a:"・왼쪽 위의 갤러리를 길게 누르면 변경할 수 있어",
+  tutS1b:"・없음으로도 설정할 수 있어",
+  tutSec2:"2. 사진 추가와 글자 입력과 기념일",
+  tutS2a:"・오른쪽 위에서 추가하거나, 사진을 길게 누르면 추가로 사진을 넣을 수 있어.",
+  tutS2b:"・넣고 싶은 글자를 넣을 수 있어.",
+  tutS2c:"・기념일도 그 안에 적을 수 있게 되어 있어",
+  tutSec3:"캐릭터 변경",
+  tutS3a:"・캐릭터를 길게 누르면 캐릭터를 변경할 수 있어",
+  tutS3b:"・캐릭터를 없음으로 할 수도 있어",
   start:"시작하기",
   emptyTitle:"아직 사진이 없어", settings:"설정",
   editorTitle:"글자 넣기", capPlaceholder:"이 사진에 넣을 글자를 써줘",
@@ -587,8 +701,13 @@ ko: {
   resetQ1:"맨 처음 상태로 돌아갑니다. 괜찮을까요?", resetQ2:"정말 괜찮아요?", yesBtn:"네", noBtn:"아니요",
   charPanelTitle:"캐릭터 변경", charPhotoChange:"사진 변경하기", charNameSave:"이름 변경하기",
   charChangedToast:"캐릭터를 바꿨어", charNameChangedToast:"이름을 바꿨어",
+  charNone:"캐릭터를 없음으로 하기", charNoneQ:"캐릭터를 없음으로 할까요?", charNoneToast:"캐릭터를 없음으로 했어",
+  charAdd:"캐릭터 추가하기", charAddedToast:"캐릭터를 추가했어",
+  charConfirmQ:"이걸로 할까?", charConfirmOk:"OK", charConfirmCancel:"취소",
   charChoiceTitle:"어느 쪽이 좋아?", charChoiceCutout:"배경 지운 쪽", charChoiceOriginal:"원본 그대로", charChoiceConfirm:"이걸로 할래", cuttingText:"오려내는 중…",
-  titlePanelTitle:"제목 변경", titleSave:"저장", titleChangedToast:"제목을 바꿨어"
+  titlePanelTitle:"제목 변경", titleSave:"저장", titleChangedToast:"제목을 바꿨어",
+  titleNone:"이름을 없음으로 하기", titleNoneToast:"이름을 없음으로 했어",
+  bdayChange:"생일 변경하기", bdayPanelTitle:"생일 설정", bdayNone:"생일을 없음으로 하기", bdayNoneToast:"생일을 없음으로 했어"
 },
 zh: {
   wizCharQ:"要加角色吗？", yes:"要", no:"不要",
@@ -597,9 +716,17 @@ zh: {
   wizColorQ:"你的应援色是什么？", customColor:"选择喜欢的颜色", noneSkip:"没有",
   wizBirthdayQ:"你的生日是什么时候？", month:"月", day:"日",
   wizPhotoTitle:"在这里添加照片吧", addPhotos:"添加照片",
-  wizGuideTitle:"文字输入与纪念日",
-  guideBody:"点一下照片就能给那张照片加文字。纪念日设置也在那个画面里。特别的日子，第一张照片上会出现留言。",
-  guideCharNote:"想换角色的时候，长按角色就可以更换哦",
+  tutTitle:"简单教程",
+  tutSec1:"1. 图库名称",
+  tutS1a:"・长按左上角的图库名称就可以修改",
+  tutS1b:"・也可以设置为无",
+  tutSec2:"2. 添加照片、输入文字与纪念日",
+  tutS2a:"・从右上角添加，或者长按照片也可以添加照片。",
+  tutS2b:"・可以输入想写的文字。",
+  tutS2c:"・纪念日也可以写在里面",
+  tutSec3:"更换角色",
+  tutS3a:"・长按角色就可以更换角色",
+  tutS3b:"・也可以把角色设置为无",
   start:"开始",
   emptyTitle:"还没有照片", settings:"设置",
   editorTitle:"添加文字", capPlaceholder:"写下想放在这张照片上的文字",
@@ -622,8 +749,13 @@ zh: {
   resetQ1:"要回到最开始的状态吗？", resetQ2:"真的可以吗？", yesBtn:"是的", noBtn:"不",
   charPanelTitle:"更换角色", charPhotoChange:"更换照片", charNameSave:"修改名字",
   charChangedToast:"角色换好了", charNameChangedToast:"名字改好了",
+  charNone:"去掉角色", charNoneQ:"要去掉角色吗？", charNoneToast:"角色已去掉",
+  charAdd:"添加角色", charAddedToast:"角色已添加",
+  charConfirmQ:"就这张可以吗？", charConfirmOk:"OK", charConfirmCancel:"取消",
   charChoiceTitle:"哪个更好?", charChoiceCutout:"抠图版", charChoiceOriginal:"原图", charChoiceConfirm:"就用这个", cuttingText:"正在抠图…",
-  titlePanelTitle:"修改标题", titleSave:"保存", titleChangedToast:"标题改好了"
+  titlePanelTitle:"修改标题", titleSave:"保存", titleChangedToast:"标题改好了",
+  titleNone:"去掉名称", titleNoneToast:"名称已去掉",
+  bdayChange:"修改生日", bdayPanelTitle:"生日设置", bdayNone:"去掉生日", bdayNoneToast:"生日已去掉"
 }};
 /* count / cap messages (functions of n) */
 function capMsg(n) {
@@ -749,11 +881,25 @@ let galleryActive = false;
 /* stage title: 「推しギャラリー」 by default; a long-press on the title
    lets the user rename it, and the custom title persists in LS_TITLE */
 const DEFAULT_TITLE = "推しギャラリー";
+/* the title has three states: a custom name, the default name, and
+   "none" (hidden). None is persisted as a sentinel string in LS_TITLE;
+   while hidden, an invisible #titleHit area stays in the title's place
+   so a long-press there can still reopen the rename panel. */
+const TITLE_NONE = "__none__";
+let titleNone = loadJSON(LS_TITLE, null) === TITLE_NONE;
 let galleryTitle = loadJSON(LS_TITLE, null);
-if (typeof galleryTitle !== "string" || !galleryTitle.trim()) galleryTitle = null;
+if (typeof galleryTitle !== "string" || !galleryTitle.trim() || galleryTitle === TITLE_NONE) galleryTitle = null;
 const appTitleEl = document.getElementById("appTitle");
+const titleHitEl = document.getElementById("titleHit");
 function applyTitle() {
-  appTitleEl.textContent = galleryTitle || DEFAULT_TITLE;
+  if (titleNone) {
+    appTitleEl.style.display = "none";
+    titleHitEl.style.display = "block";
+  } else {
+    appTitleEl.style.display = "";
+    titleHitEl.style.display = "none";
+    appTitleEl.textContent = galleryTitle || DEFAULT_TITLE;
+  }
 }
 applyTitle();
 
@@ -764,6 +910,7 @@ function applyI18n() {
     if (typeof v === "string") el.textContent = v;
   });
   document.getElementById("capInput").placeholder = t("capPlaceholder");
+  document.getElementById("bdayMsg").placeholder = t("anniBdayMsgPh");
   document.getElementById("anniMsg").placeholder = t("anniPlaceholder");
   document.getElementById("anniEditMsg").placeholder = t("anniPlaceholder");
   document.getElementById("charNameInput").placeholder = t("namePlaceholder");
@@ -1159,15 +1306,22 @@ function blobToStoredPng(blob) {
           canvas.width = w; canvas.height = h;
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, w, h);
-          /* sanity: a real cut-out must have SOME transparent pixels;
-             a fully opaque "cut-out" is a failure, not a result */
+          /* sanity: a real cut-out must have SOME transparent pixels
+             (a fully opaque "cut-out" is a failure), but it must also
+             KEEP its subject — the light ML model sometimes returns a
+             mask that erases nearly everything (flat illustrations),
+             so a result that is more than ~97% transparent is just as
+             much a failure and falls back like any other bad result */
           try {
             const probe = ctx.getImageData(0, 0, w, h).data;
-            let anyTransparent = false;
-            for (let i = 3; i < probe.length; i += 3988) {
-              if (probe[i] < 10) { anyTransparent = true; break; }
+            let transparent = 0;
+            const total = probe.length / 4;
+            for (let i = 3; i < probe.length; i += 4) {
+              if (probe[i] < 10) transparent++;
             }
-            if (!anyTransparent) { reject(new Error("ml result has no transparency")); return; }
+            const ratio = total ? transparent / total : 0;
+            if (ratio <= 0) { reject(new Error("ml result has no transparency")); return; }
+            if (ratio > 0.97) { reject(new Error("ml result removed almost everything")); return; }
           } catch (probeErr) { /* if we cannot probe, trust the result */ }
           const url = canvas.toDataURL("image/png");
           if (!url || url === "data:," || url.length < 12) { reject(new Error("ml export failed")); return; }
@@ -1225,6 +1379,41 @@ function hideCuttingOverlay() {
    side is null when that path failed; the promise rejects only when
    neither version is usable. A 「切り取り中…」 overlay is shown while
    the cut-out is computed and is always hidden again. */
+/* The same sanity window as the ML path, applied to ANY cut-out
+   candidate (ML or flood-fill) before it may be offered in the choice
+   view or stored: some transparency, but never more than ~97% — an
+   (almost) empty image is a failed cut-out, not a character. When the
+   ratio cannot be measured at all, the candidate is not blocked. */
+function measureTransparentRatio(src) {
+  return new Promise((resolve) => {
+    if (!src) { resolve(null); return; }
+    const img = new Image();
+    img.onerror = () => resolve(null);
+    img.onload = () => {
+      try {
+        const w = img.width, h = img.height;
+        if (!w || !h) { resolve(null); return; }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        const data = ctx.getImageData(0, 0, w, h).data;
+        let transparent = 0;
+        const total = data.length / 4;
+        for (let i = 3; i < data.length; i += 4) {
+          if (data[i] < 10) transparent++;
+        }
+        resolve(total ? transparent / total : null);
+      } catch (e) { resolve(null); }
+    };
+    img.src = src;
+  });
+}
+async function isUsableCutout(src) {
+  const ratio = await measureTransparentRatio(src);
+  if (ratio === null) return !!src;
+  return ratio > 0 && ratio <= 0.97;
+}
 async function processCharacterFileBoth(file) {
   showCuttingOverlay();
   try {
@@ -1232,11 +1421,13 @@ async function processCharacterFileBoth(file) {
     const mlTimeout = (typeof window !== "undefined" && window.__oshiMlTimeoutMs) || 60000;
     try { cutout = await withTimeout(mlCutoutCharacter(file), mlTimeout); }
     catch (e) { cutout = null; }
+    if (cutout && !(await isUsableCutout(cutout))) cutout = null;
     let img = null;
     try { img = await loadFileImage(file); } catch (e) { img = null; }
     if (!cutout && img) {
       try { cutout = cutoutCharacter(img); } catch (e) { cutout = null; }
     }
+    if (cutout && !(await isUsableCutout(cutout))) cutout = null;
     let original = null;
     try { original = await processPhotoFile(file, 600); } catch (e) { original = null; }
     if (!cutout && !original) throw new Error("character processing failed");
@@ -1282,6 +1473,32 @@ document.getElementById("charChoiceCutoutCard").addEventListener("click", () => 
 document.getElementById("charChoiceOrigCard").addEventListener("click", () => selectCharChoice("original"));
 document.getElementById("charChoiceOkBtn").addEventListener("click", () => closeCharChoice(true));
 document.getElementById("charChoiceCancelBtn").addEventListener("click", () => closeCharChoice(false));
+/* ---- character photo confirmation (これでいい?) -------------------------
+   Shown in ALL three character entry points (wizard step, long-press
+   change panel, editor add) immediately after a photo is picked and
+   BEFORE any cut-out work: nothing is processed, no 「切り取り中…」
+   overlay appears, until the user taps OK. キャンセル discards the
+   picked photo and returns to the previous screen with nothing
+   changed, so another photo can be picked. Only a plain file read
+   for the preview image happens before OK — never the pipeline. */
+let charConfirmState = null;
+function openCharConfirm(file, onOk) {
+  readFileAsDataURL(file).then((url) => {
+    charConfirmState = { file: file, onOk: onOk };
+    document.getElementById("charConfirmImg").src = url;
+    const m = document.getElementById("charConfirmModal");
+    setPanelBg(m);
+    m.classList.add("open");
+  }).catch(() => { toast(t("addFailOne")); });
+}
+function closeCharConfirm(ok) {
+  document.getElementById("charConfirmModal").classList.remove("open");
+  const st = charConfirmState;
+  charConfirmState = null;
+  if (ok && st && st.onOk) st.onOk(st.file);
+}
+document.getElementById("charConfirmOkBtn").addEventListener("click", () => closeCharConfirm(true));
+document.getElementById("charConfirmCancelBtn").addEventListener("click", () => closeCharConfirm(false));
 function makePhotoId() {
   return "u_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10);
 }
@@ -1347,10 +1564,6 @@ function freshDraft() {
 }
 function showStep(id) {
   document.querySelectorAll(".wizStep").forEach(s => s.classList.toggle("on", s.id === id));
-  /* the long-press note only makes sense when a character was set up */
-  if (id === "stepGuide") {
-    document.getElementById("guideCharNote").style.display = (draft && draft.hasChar) ? "" : "none";
-  }
 }
 function openWizard() {
   draft = freshDraft();
@@ -1433,25 +1646,28 @@ document.getElementById("charYes").addEventListener("click", () => {
 document.getElementById("charPhotoBtn").addEventListener("click", () => {
   document.getElementById("charInput").click();
 });
-document.getElementById("charInput").addEventListener("change", async (e) => {
+document.getElementById("charInput").addEventListener("change", (e) => {
   const file = e.target.files && e.target.files[0];
   e.target.value = "";
   if (!file) return;
-  try {
-    /* make both versions, then let the user pick: cut-out or original.
-       When the cut-out failed, the choice is skipped and the original
-       is used directly, exactly like the old flow. */
-    const both = await processCharacterFileBoth(file);
-    const apply = (src) => {
-      draft.charSrc = src;
-      const img = document.getElementById("charPreviewImg");
-      img.src = src; img.style.display = "block";
-      document.getElementById("charPreviewEmoji").style.display = "none";
-      document.getElementById("charPhotoNext").disabled = false;
-    };
-    if (both.cutout && both.original) openCharChoice(both.cutout, both.original, apply);
-    else apply(both.cutout || both.original);
-  } catch (err) { toast(t("addFailOne")); }
+  /* confirm first (これでいい?): the cut-out pipeline only runs after OK */
+  openCharConfirm(file, async (f) => {
+    try {
+      /* make both versions, then let the user pick: cut-out or original.
+         When the cut-out failed, the choice is skipped and the original
+         is used directly, exactly like the old flow. */
+      const both = await processCharacterFileBoth(f);
+      const apply = (src) => {
+        draft.charSrc = src;
+        const img = document.getElementById("charPreviewImg");
+        img.src = src; img.style.display = "block";
+        document.getElementById("charPreviewEmoji").style.display = "none";
+        document.getElementById("charPhotoNext").disabled = false;
+      };
+      if (both.cutout && both.original) openCharChoice(both.cutout, both.original, apply);
+      else apply(both.cutout || both.original);
+    } catch (err) { toast(t("addFailOne")); }
+  });
 });
 document.getElementById("charPhotoNext").addEventListener("click", () => {
   if (!draft.charSrc) return;
@@ -1645,6 +1861,13 @@ prevBtn.addEventListener("pointerdown", (e) => { e.stopPropagation(); navTapAt =
 nextBtn.addEventListener("pointerdown", (e) => { e.stopPropagation(); navTapAt = Date.now(); navStep(1); });
 prevBtn.addEventListener("click", () => { if (Date.now() - navTapAt < 700) return; navStep(-1); });
 nextBtn.addEventListener("click", () => { if (Date.now() - navTapAt < 700) return; navStep(1); });
+/* A tap on the photo opens the caption editor, and so does a
+   long-press — the tutorial promises both. Both open the SAME sheet,
+   and it opens on pointerdown, so a hold can never open it twice:
+   the sheet is simply already open while the press continues, and
+   the release does nothing more. (This is also the original tap
+   behaviour, unchanged.) iOS callout/selection from the press is
+   suppressed by the stage CSS and the contextmenu block. */
 document.getElementById("stage").addEventListener("pointerdown", (e) => {
   if (!galleryActive || modalOpen) return;
   if (e.target.closest("#mascot")) return;
@@ -1652,6 +1875,8 @@ document.getElementById("stage").addEventListener("pointerdown", (e) => {
   if (e.target.closest(".navBtn")) return;
   if (e.target.closest("#gridBtn")) return;
   if (e.target.closest("#emptyState")) return;
+  if (e.target.closest("#appTitle")) return;
+  if (e.target.closest("#titleHit")) return;
   openEditor();
 });
 
@@ -1809,6 +2034,7 @@ function openEditor() {
   setPhotoMsg("");
   updatePhotoControls();
   renderAnniList();
+  refreshCharAddZone();
   modalOpen = true; stopTimer();
   setPanelBg(editorEl);
   document.getElementById("stage").classList.add("editing");
@@ -2283,6 +2509,58 @@ document.getElementById("anniAddBtn").addEventListener("click", () => {
   toast(t("anniSaved"));
 });
 
+/* ================= birthday settings panel =================
+   Opened by the 「誕生日を変更する」 button in the editor's anniversary
+   section. Month/day + message edit the SAME built-in birthday the
+   wizard set (setup.birthday / setup.birthdayMsg), so the reveal and
+   ✨ behaviour stay exactly as they were. 「誕生日をなしにする」
+   removes it; saving with no birthday set creates it. */
+const birthdayModal = document.getElementById("birthdayModal");
+const bdayMonthSel = document.getElementById("bdayMonth");
+const bdayDaySel = document.getElementById("bdayDay");
+const bdayMsgInput = document.getElementById("bdayMsg");
+fillMonths(bdayMonthSel); fillDays(bdayMonthSel, bdayDaySel);
+bdayMonthSel.addEventListener("change", () => fillDays(bdayMonthSel, bdayDaySel));
+function openBirthdayPanel() {
+  if (!setup) return;
+  const b = setup.birthday;
+  bdayMonthSel.value = String(b ? b.m : 1);
+  fillDays(bdayMonthSel, bdayDaySel);
+  bdayDaySel.value = String(b ? Math.min(b.d, ANNI_DAYS[b.m - 1] || 31) : 1);
+  bdayMsgInput.value = setup.birthdayMsg || "";
+  setPanelBg(birthdayModal);
+  birthdayModal.classList.add("open");
+}
+function closeBirthdayPanel() {
+  birthdayModal.classList.remove("open");
+}
+document.getElementById("bdayOpenBtn").addEventListener("click", openBirthdayPanel);
+document.getElementById("bdayCancelBtn").addEventListener("click", closeBirthdayPanel);
+document.getElementById("bdaySaveBtn").addEventListener("click", () => {
+  if (!setup) return;
+  setup.birthday = {
+    m: parseInt(bdayMonthSel.value, 10),
+    d: parseInt(bdayDaySel.value, 10)
+  };
+  setup.birthdayMsg = bdayMsgInput.value.trim() || null;
+  saveJSON(LS_SETUP, setup);
+  closeBirthdayPanel();
+  anniDismissed = false;
+  renderAnniList(); refreshAnni();
+  toast(t("anniChanged"));
+});
+document.getElementById("bdayNoneBtn").addEventListener("click", () => {
+  if (!setup) return;
+  setup.birthday = null;
+  setup.birthdayMsg = null;
+  saveJSON(LS_SETUP, setup);
+  closeBirthdayPanel();
+  if (anniEditTarget && anniEditTarget.type === "birthday") closeAnniEdit();
+  anniDismissed = false;
+  renderAnniList(); refreshAnni();
+  toast(t("bdayNoneToast"));
+});
+
 /* ================= mascot (user's own character) ================= */
 const mascotEl = document.getElementById("mascot");
 const bubbleEl = document.getElementById("bubble");
@@ -2407,7 +2685,7 @@ mascotEl.addEventListener("touchstart", (e) => { e.preventDefault(); }, { passiv
 /* The system context menu must never appear over the app UI — least of all
    over the character panel that a long-press just opened. Text fields are
    not affected: they keep their normal editing behaviour. */
-[mascotEl, appTitleEl, document.getElementById("stage"), document.getElementById("wizard"), document.getElementById("toast")]
+[mascotEl, appTitleEl, titleHitEl, document.getElementById("stage"), document.getElementById("wizard"), document.getElementById("toast")]
   .forEach((el) => { if (el) el.addEventListener("contextmenu", (e) => { e.preventDefault(); }); });
 document.querySelectorAll(".modal").forEach((el) => el.addEventListener("contextmenu", (e) => { e.preventDefault(); }));
 
@@ -2417,6 +2695,7 @@ const charPanelNameInput = document.getElementById("charPanelNameInput");
 function openCharPanel() {
   if (!setup || !setup.hasChar) return;
   document.getElementById("charPanelImg").src = charSrc || "";
+  document.getElementById("charNoneConfirm").style.display = "none";
   charPanelNameInput.value = setup.charName || "";
   setPanelBg(charModal);
   modalOpen = true; stopTimer();
@@ -2431,26 +2710,29 @@ document.getElementById("charPanelCloseBtn").addEventListener("click", closeChar
 document.getElementById("charPhotoChangeBtn").addEventListener("click", () => {
   document.getElementById("charPanelInput").click();
 });
-document.getElementById("charPanelInput").addEventListener("change", async (e) => {
+document.getElementById("charPanelInput").addEventListener("change", (e) => {
   const file = e.target.files && e.target.files[0];
   e.target.value = "";
   if (!file) return;
-  try {
-    /* same two versions as setup: the user picks cut-out or original in
-       the choice view; when the cut-out failed, the choice is skipped
-       and the original is stored directly, like the old flow */
-    const both = await processCharacterFileBoth(file);
-    const apply = (src) => {
-      charSrc = src;
-      if (!saveJSON(LS_CHAR, charSrc)) { toast(t("quotaToast")); return; }
-      document.getElementById("charPanelImg").src = charSrc;
-      setupMascot();
-      closeCharPanel();
-      toast(t("charChangedToast"));
-    };
-    if (both.cutout && both.original) openCharChoice(both.cutout, both.original, apply);
-    else apply(both.cutout || both.original);
-  } catch (err) { toast(t("addFailOne")); }
+  /* confirm first (これでいい?): the cut-out pipeline only runs after OK */
+  openCharConfirm(file, async (f) => {
+    try {
+      /* same two versions as setup: the user picks cut-out or original in
+         the choice view; when the cut-out failed, the choice is skipped
+         and the original is stored directly, like the old flow */
+      const both = await processCharacterFileBoth(f);
+      const apply = (src) => {
+        charSrc = src;
+        if (!saveJSON(LS_CHAR, charSrc)) { toast(t("quotaToast")); return; }
+        document.getElementById("charPanelImg").src = charSrc;
+        setupMascot();
+        closeCharPanel();
+        toast(t("charChangedToast"));
+      };
+      if (both.cutout && both.original) openCharChoice(both.cutout, both.original, apply);
+      else apply(both.cutout || both.original);
+    } catch (err) { toast(t("addFailOne")); }
+  });
 });
 document.getElementById("charNameSaveBtn").addEventListener("click", () => {
   if (!setup) return;
@@ -2458,6 +2740,63 @@ document.getElementById("charNameSaveBtn").addEventListener("click", () => {
   saveJSON(LS_SETUP, setup);
   closeCharPanel();
   toast(t("charNameChangedToast"));
+});
+/* character "none": remove the character (image + call-name) after a
+   simple inline はい/いいえ confirmation inside the same panel */
+const charNoneConfirm = document.getElementById("charNoneConfirm");
+document.getElementById("charNoneBtn").addEventListener("click", () => {
+  charNoneConfirm.style.display = "";
+});
+document.getElementById("charNoneNoBtn").addEventListener("click", () => {
+  charNoneConfirm.style.display = "none";
+});
+document.getElementById("charNoneYesBtn").addEventListener("click", () => {
+  if (!setup) return;
+  setup.hasChar = false;
+  setup.charName = "";
+  saveJSON(LS_SETUP, setup);
+  charSrc = null;
+  try { localStorage.removeItem(LS_CHAR); } catch (e) {}
+  charNoneConfirm.style.display = "none";
+  closeCharPanel();
+  setupMascot();
+  refreshCharAddZone();
+  toast(t("charNoneToast"));
+});
+
+/* ================= character recovery (add from the editor) =================
+   While no character exists, the caption editor sheet shows a
+   「キャラクターを追加する」 section that runs the same photo-pick →
+   cut-out choice flow as setup. The call-name can be set afterwards by
+   long-pressing the character once it exists. */
+const charAddZone = document.getElementById("charAddZone");
+function refreshCharAddZone() {
+  const has = !!(setup && setup.hasChar && charSrc);
+  charAddZone.style.display = has ? "none" : "";
+}
+document.getElementById("charAddBtn").addEventListener("click", () => {
+  document.getElementById("charAddInput").click();
+});
+document.getElementById("charAddInput").addEventListener("change", (e) => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  /* confirm first (これでいい?): the cut-out pipeline only runs after OK */
+  openCharConfirm(file, async (f) => {
+    try {
+      const both = await processCharacterFileBoth(f);
+      const apply = (src) => {
+        charSrc = src;
+        if (!saveJSON(LS_CHAR, charSrc)) { toast(t("quotaToast")); return; }
+        if (setup) { setup.hasChar = true; saveJSON(LS_SETUP, setup); }
+        setupMascot();
+        refreshCharAddZone();
+        toast(t("charAddedToast"));
+      };
+      if (both.cutout && both.original) openCharChoice(both.cutout, both.original, apply);
+      else apply(both.cutout || both.original);
+    } catch (err) { toast(t("addFailOne")); }
+  });
 });
 
 /* ================= title rename panel (long-press the stage title) =================
@@ -2467,7 +2806,7 @@ document.getElementById("charNameSaveBtn").addEventListener("click", () => {
 const titleModal = document.getElementById("titleModal");
 const titleInput = document.getElementById("titleInput");
 function openTitlePanel() {
-  titleInput.value = galleryTitle || DEFAULT_TITLE;
+  titleInput.value = titleNone ? "" : (galleryTitle || DEFAULT_TITLE);
   setPanelBg(titleModal);
   modalOpen = true; stopTimer();
   titleModal.classList.add("open");
@@ -2481,56 +2820,72 @@ document.getElementById("titleCancelBtn").addEventListener("click", closeTitlePa
 document.getElementById("titleSaveBtn").addEventListener("click", () => {
   const v = titleInput.value.trim();
   closeTitlePanel();
-  if (!v) return; /* empty = keep the current title */
+  if (!v) return; /* empty = keep the current title (or keep "none") */
   galleryTitle = v;
+  titleNone = false;
   if (!saveJSON(LS_TITLE, galleryTitle)) { toast(t("quotaToast")); return; }
   applyTitle();
   toast(t("titleChangedToast"));
 });
+document.getElementById("titleNoneBtn").addEventListener("click", () => {
+  galleryTitle = null;
+  titleNone = true;
+  saveJSON(LS_TITLE, TITLE_NONE);
+  closeTitlePanel();
+  applyTitle();
+  toast(t("titleNoneToast"));
+});
 let titlePress = null;
 let titleLpTimer = null;
 let titleLpFired = false;
+let titlePressEl = null;
 function cancelTitleLongPress() {
   if (titleLpTimer) { clearTimeout(titleLpTimer); titleLpTimer = null; }
   appTitleEl.classList.remove("pressing");
+  titleHitEl.classList.remove("pressing");
 }
-appTitleEl.addEventListener("pointerdown", (e) => {
-  e.stopPropagation();
-  e.preventDefault();
-  titlePress = { sx: e.clientX, sy: e.clientY, moved: false };
-  titleLpFired = false;
-  try { appTitleEl.setPointerCapture(e.pointerId); } catch (err) {}
-  cancelTitleLongPress();
-  titleLpTimer = setTimeout(() => {
-    titleLpTimer = null;
-    if (!titlePress || titlePress.moved) return;
-    titleLpFired = true;
-    appTitleEl.classList.add("pressing");
-    try { if (navigator.vibrate) navigator.vibrate(30); } catch (err) {}
-    openTitlePanel();
-  }, 600);
-});
-appTitleEl.addEventListener("pointermove", (e) => {
-  if (!titlePress) return;
-  const dx = e.clientX - titlePress.sx, dy = e.clientY - titlePress.sy;
-  if (Math.abs(dx) + Math.abs(dy) > 8) titlePress.moved = true;
-  if (titlePress.moved) cancelTitleLongPress();
-});
-appTitleEl.addEventListener("pointerup", (e) => {
-  e.stopPropagation();
-  cancelTitleLongPress();
-  titlePress = null;
-  titleLpFired = false;
-});
-appTitleEl.addEventListener("pointercancel", () => {
-  cancelTitleLongPress();
-  titlePress = null;
-  titleLpFired = false;
-});
-/* Stop iOS from starting a text selection / callout from the title press
-   itself (the no-callout CSS on #stage children already covers the title;
-   this also blocks the selection gesture at the source). */
-appTitleEl.addEventListener("touchstart", (e) => { e.preventDefault(); }, { passive: false });
+/* The same long-press is bound to the visible title AND to the
+   invisible #titleHit area that replaces it while the title is set to
+   "none" — either way the rename panel can always be reopened. */
+function bindTitleLongPress(el) {
+  el.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    cancelTitleLongPress();
+    titlePress = { sx: e.clientX, sy: e.clientY, moved: false };
+    titlePressEl = el;
+    titleLpFired = false;
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    titleLpTimer = setTimeout(() => {
+      titleLpTimer = null;
+      if (!titlePress || titlePress.moved) return;
+      titleLpFired = true;
+      el.classList.add("pressing");
+      try { if (navigator.vibrate) navigator.vibrate(30); } catch (err) {}
+      openTitlePanel();
+    }, 600);
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (!titlePress || titlePressEl !== el) return;
+    const dx = e.clientX - titlePress.sx, dy = e.clientY - titlePress.sy;
+    if (Math.abs(dx) + Math.abs(dy) > 8) titlePress.moved = true;
+    if (titlePress.moved) cancelTitleLongPress();
+  });
+  const endPress = (e) => {
+    e.stopPropagation();
+    cancelTitleLongPress();
+    if (titlePressEl === el) { titlePress = null; titlePressEl = null; }
+    titleLpFired = false;
+  };
+  el.addEventListener("pointerup", endPress);
+  el.addEventListener("pointercancel", endPress);
+  /* Stop iOS from starting a text selection / callout from the press
+     itself (the no-callout CSS on #stage children already covers both
+     elements; this also blocks the selection gesture at the source). */
+  el.addEventListener("touchstart", (e) => { e.preventDefault(); }, { passive: false });
+}
+bindTitleLongPress(appTitleEl);
+bindTitleLongPress(titleHitEl);
 
 /* ================= まっさら (reset): bottom of the editor sheet =================
    Two はい in a row are required: the first confirm asks
@@ -2569,7 +2924,7 @@ function doReset() {
   keys.forEach(k => localStorage.removeItem(k));
   /* wipe in-memory state and go back to setup step 1 */
   setup = null; charSrc = null; photos = []; captions = {}; userAnni = [];
-  galleryTitle = null; applyTitle(); /* LS_TITLE went with the other mygallery_ keys */
+  galleryTitle = null; titleNone = false; applyTitle(); /* LS_TITLE (name or none-sentinel) went with the other mygallery_ keys */
   Object.keys(fpCache).forEach(k => delete fpCache[k]);
   order = []; orderPos = 0; currentIdx = 0; firstIdx = 0;
   anniMsg = null; anniDismissed = false;
@@ -2577,7 +2932,9 @@ function doReset() {
   galleryActive = false;
   stopTimer();
   closeResetConfirm();
-  [editorEl, gridModal, dupModal, delModal, bulkDelModal, charModal, titleModal, document.getElementById("charChoiceModal")].forEach(m => m.classList.remove("open"));
+  [editorEl, gridModal, dupModal, delModal, bulkDelModal, charModal, titleModal, birthdayModal, document.getElementById("charChoiceModal"), document.getElementById("charConfirmModal")].forEach(m => m.classList.remove("open"));
+  charConfirmState = null;
+  charNoneConfirm.style.display = "none";
   document.getElementById("stage").classList.remove("editing");
   modalOpen = false;
   hideAnniOverlay();
