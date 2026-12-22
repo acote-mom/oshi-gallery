@@ -25,7 +25,9 @@
   .f-round  { font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif; font-weight:800; }
   .f-brush  { font-family:"Yuji Syuku","Hiragino Mincho ProN",serif; }
   /* mascot: the user's own character, auto cut-out and shown large and free (no frame, no round clipping) */
-  #mascot { position:absolute; width:min(60vw, 360px); z-index:6; touch-action:none; cursor:pointer; display:none; }
+  #mascot { position:absolute; width:min(60vw, 360px); z-index:6; touch-action:none; cursor:pointer; display:none; transition:transform .18s ease; }
+  /* long-press feedback while holding the mascot */
+  #mascot.pressing { transform:scale(1.05); }
   #mascotImg { width:100%; height:auto; display:block; pointer-events:none; animation:bob 2.6s ease-in-out infinite; filter:drop-shadow(0 6px 14px rgba(0,0,0,.35)); }
   @keyframes bob { 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-5px);} }
   #bubble { position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%); width:208px; max-width:208px; background:rgba(255,255,255,.97); color:#33424f; border-radius:16px; padding:9px 12px; font-size:14px; font-weight:700; line-height:1.65; text-align:center; word-break:keep-all; overflow-wrap:break-word; box-shadow:0 4px 14px rgba(0,0,0,.3); pointer-events:none; }
@@ -135,6 +137,10 @@
   #bulkDeleteBtn.isEmpty { opacity:.45; }
   /* confirm panels' images */
   #dupImg { display:block; max-width:72%; max-height:42dvh; margin:2px auto 10px; border-radius:14px; object-fit:contain; box-shadow:0 6px 18px rgba(0,0,0,.45); background:#12222f; }
+  /* character change panel (long-press the mascot) */
+  #charPanelImg { display:block; max-width:60%; max-height:30dvh; margin:2px auto 10px; object-fit:contain; filter:drop-shadow(0 6px 14px rgba(0,0,0,.35)); }
+  #charPanelNameInput { width:100%; margin-top:10px; border-radius:10px; border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.08); color:#fff; font-size:16px; padding:10px; }
+  #charPanelNameInput::placeholder { color:rgba(255,255,255,.45); }
   #delImg { display:block; width:100%; max-height:58dvh; margin:2px auto 10px; border-radius:14px; object-fit:contain; box-shadow:0 6px 18px rgba(0,0,0,.45); background:#12222f; }
   #delConfirmBtn, #bulkDelConfirmBtn, #resetYesBtn { background:#e11d48; border-color:#fb7185; color:#fff; }
   #bulkDelCount { text-align:center; font-size:14px; margin-bottom:4px; }
@@ -147,7 +153,8 @@
   .wizStep.on { display:block; animation:sheetUp .3s ease; }
   .wizStep h2 { font-size:22px; line-height:1.55; margin-bottom:18px; letter-spacing:.04em; }
   .wizStep p { font-size:15px; line-height:1.8; opacity:.92; }
-  .wizHint { font-size:13.5px; line-height:1.7; opacity:.9; background:rgba(255,255,255,.07); border:1px dashed rgba(255,255,255,.28); border-radius:12px; padding:8px 12px; margin:0 0 6px; }
+  #stepCharPhoto .wizHint { font-size:22px; font-weight:700; line-height:1.55; letter-spacing:.04em; opacity:1; margin:0 0 18px; }
+  .wizNote { font-size:13.5px; line-height:1.7; opacity:.9; margin-top:14px; }
   .wizBtn { display:block; width:100%; margin:10px 0; padding:14px; border-radius:999px; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.08); color:#fff; font-size:17px; font-weight:700; cursor:pointer; }
   .wizBtn.primary { background:var(--acc); border-color:var(--acc); color:var(--accInk); }
   .wizBtn:disabled { opacity:.4; }
@@ -210,8 +217,8 @@
   </div>
   <div class="wizStep" id="stepCharPhoto">
     <h2 data-i18n="wizCharPhoto">キャラクターの写真を送ってね</h2>
-    <div id="charPreview"><span id="charPreviewEmoji">🐾</span><img id="charPreviewImg" alt=""></div>
     <p class="wizHint" data-i18n="charPhotoHint">背景が何もない写真だと、きれいに切り取れるよ</p>
+    <div id="charPreview"><span id="charPreviewEmoji">🐾</span><img id="charPreviewImg" alt=""></div>
     <button class="wizBtn" id="charPhotoBtn" type="button" data-i18n="choosePhoto">写真を選ぶ</button>
     <input id="charInput" type="file" accept="image/*" style="display:none">
     <button class="wizBtn primary" id="charPhotoNext" type="button" data-i18n="next" disabled>次へ</button>
@@ -250,6 +257,7 @@
   <div class="wizStep" id="stepGuide">
     <h2 data-i18n="wizGuideTitle">文字入力と記念日</h2>
     <p data-i18n="guideBody">写真をタップすると、その写真に文字を入れられるよ。記念日の設定もその画面の中にあるよ。特別な日には、最初の写真にメッセージが出るよ。</p>
+    <p class="wizNote" id="guideCharNote" data-i18n="guideCharNote" style="display:none">キャラクターを変えたくなったら、キャラクターを長押しすると変更できるよ</p>
     <button class="wizBtn primary" id="wizStart" type="button" data-i18n="start">はじめる</button>
   </div>
 </div>
@@ -377,6 +385,24 @@
   </div>
 </div>
 
+<!-- character change panel (opened by long-pressing the mascot) -->
+<div class="modal confirmModal" id="charModal">
+  <div class="panelBg"><img class="panelBgImg" alt=""></div>
+  <h2 data-i18n="charPanelTitle">キャラクターの変更</h2>
+  <img id="charPanelImg" alt="">
+  <div class="rowBtns">
+    <button class="abtn primary" id="charPhotoChangeBtn" type="button" data-i18n="charPhotoChange">写真を変更する</button>
+  </div>
+  <input id="charPanelNameInput" type="text" maxlength="20">
+  <div class="rowBtns">
+    <button class="abtn" id="charNameSaveBtn" type="button" data-i18n="charNameSave">名前を変更する</button>
+  </div>
+  <div class="rowBtns">
+    <button class="abtn" id="charPanelCloseBtn" type="button" data-i18n="cancelBtn">やめる</button>
+  </div>
+  <input id="charPanelInput" type="file" accept="image/*" style="display:none">
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -402,6 +428,7 @@ ja: {
   wizPhotoTitle:"ここから写真を追加してね", addPhotos:"写真を追加",
   wizGuideTitle:"文字入力と記念日",
   guideBody:"写真をタップすると、その写真に文字を入れられるよ。記念日の設定もその画面の中にあるよ。特別な日には、最初の写真にメッセージが出るよ。",
+  guideCharNote:"キャラクターを変えたくなったら、キャラクターを長押しすると変更できるよ",
   start:"はじめる",
   emptyTitle:"まだ写真がないよ", settings:"設定",
   editorTitle:"文字を入れる", capPlaceholder:"この写真に入れたい文字を書いてね",
@@ -421,7 +448,9 @@ ja: {
   bulkBtn:"追加した写真を全部消す", bulkTitle:"追加した写真を全部消しますか?", bulkYes:"全部消す",
   bulkDone:"追加した写真を全部消したよ", noAdded:"追加した写真はないよ",
   resetBtn:"まっさら", resetHint:"ぜんぶ消して、1番初めからやり直す",
-  resetQ1:"1番初めの状態に戻りますがいいですか?", resetQ2:"ほんとにいいですか?", yesBtn:"はい", noBtn:"いいえ"
+  resetQ1:"1番初めの状態に戻りますがいいですか?", resetQ2:"ほんとにいいですか?", yesBtn:"はい", noBtn:"いいえ",
+  charPanelTitle:"キャラクターの変更", charPhotoChange:"写真を変更する", charNameSave:"名前を変更する",
+  charChangedToast:"キャラクターを変更したよ", charNameChangedToast:"名前を変更したよ"
 },
 en: {
   wizCharQ:"Add a character?", yes:"Yes", no:"No",
@@ -432,6 +461,7 @@ en: {
   wizPhotoTitle:"Add your photos here", addPhotos:"Add photos",
   wizGuideTitle:"Text & Anniversaries",
   guideBody:"Tap a photo to add text to it. Anniversary settings are in that same panel. On a special day, a message appears on the first photo.",
+  guideCharNote:"If you ever want to change your character, just press and hold the character to change it.",
   start:"Start",
   emptyTitle:"No photos yet", settings:"Settings",
   editorTitle:"Add text", capPlaceholder:"Write text for this photo",
@@ -451,7 +481,9 @@ en: {
   bulkBtn:"Delete all added photos", bulkTitle:"Delete all added photos?", bulkYes:"Delete all",
   bulkDone:"All added photos deleted", noAdded:"No added photos",
   resetBtn:"Start over", resetHint:"Erase everything and start from the very beginning",
-  resetQ1:"This will go back to the very beginning. Is that OK?", resetQ2:"Are you really sure?", yesBtn:"Yes", noBtn:"No"
+  resetQ1:"This will go back to the very beginning. Is that OK?", resetQ2:"Are you really sure?", yesBtn:"Yes", noBtn:"No",
+  charPanelTitle:"Change character", charPhotoChange:"Change photo", charNameSave:"Save name",
+  charChangedToast:"Character changed", charNameChangedToast:"Name changed"
 },
 ko: {
   wizCharQ:"캐릭터를 넣을래?", yes:"네", no:"아니요",
@@ -462,6 +494,7 @@ ko: {
   wizPhotoTitle:"여기서 사진을 추가해줘", addPhotos:"사진 추가",
   wizGuideTitle:"글자 입력과 기념일",
   guideBody:"사진을 누르면 그 사진에 글자를 넣을 수 있어. 기념일 설정도 그 화면 안에 있어. 특별한 날에는 첫 사진에 메시지가 나와.",
+  guideCharNote:"캐릭터를 바꾸고 싶어지면, 캐릭터를 길게 누르면 변경할 수 있어",
   start:"시작하기",
   emptyTitle:"아직 사진이 없어", settings:"설정",
   editorTitle:"글자 넣기", capPlaceholder:"이 사진에 넣을 글자를 써줘",
@@ -481,7 +514,9 @@ ko: {
   bulkBtn:"추가한 사진 전부 지우기", bulkTitle:"추가한 사진을 전부 지울까요?", bulkYes:"전부 지우기",
   bulkDone:"추가한 사진을 전부 지웠어", noAdded:"추가한 사진이 없어",
   resetBtn:"처음부터", resetHint:"전부 지우고 맨 처음부터 다시 시작",
-  resetQ1:"맨 처음 상태로 돌아갑니다. 괜찮을까요?", resetQ2:"정말 괜찮아요?", yesBtn:"네", noBtn:"아니요"
+  resetQ1:"맨 처음 상태로 돌아갑니다. 괜찮을까요?", resetQ2:"정말 괜찮아요?", yesBtn:"네", noBtn:"아니요",
+  charPanelTitle:"캐릭터 변경", charPhotoChange:"사진 변경하기", charNameSave:"이름 변경하기",
+  charChangedToast:"캐릭터를 바꿨어", charNameChangedToast:"이름을 바꿨어"
 },
 zh: {
   wizCharQ:"要加角色吗？", yes:"要", no:"不要",
@@ -492,6 +527,7 @@ zh: {
   wizPhotoTitle:"在这里添加照片吧", addPhotos:"添加照片",
   wizGuideTitle:"文字输入与纪念日",
   guideBody:"点一下照片就能给那张照片加文字。纪念日设置也在那个画面里。特别的日子，第一张照片上会出现留言。",
+  guideCharNote:"想换角色的时候，长按角色就可以更换哦",
   start:"开始",
   emptyTitle:"还没有照片", settings:"设置",
   editorTitle:"添加文字", capPlaceholder:"写下想放在这张照片上的文字",
@@ -511,7 +547,9 @@ zh: {
   bulkBtn:"删除所有添加的照片", bulkTitle:"要删除所有添加的照片吗？", bulkYes:"全部删除",
   bulkDone:"添加的照片全部删好了", noAdded:"没有添加的照片",
   resetBtn:"重新开始", resetHint:"全部删掉，从最开始重新来",
-  resetQ1:"要回到最开始的状态吗？", resetQ2:"真的可以吗？", yesBtn:"是的", noBtn:"不"
+  resetQ1:"要回到最开始的状态吗？", resetQ2:"真的可以吗？", yesBtn:"是的", noBtn:"不",
+  charPanelTitle:"更换角色", charPhotoChange:"更换照片", charNameSave:"修改名字",
+  charChangedToast:"角色换好了", charNameChangedToast:"名字改好了"
 }};
 /* count / cap messages (functions of n) */
 function capMsg(n) {
@@ -644,6 +682,7 @@ function applyI18n() {
   document.getElementById("anniMsg").placeholder = t("anniPlaceholder");
   document.getElementById("anniEditMsg").placeholder = t("anniPlaceholder");
   document.getElementById("charNameInput").placeholder = t("namePlaceholder");
+  document.getElementById("charPanelNameInput").placeholder = t("namePlaceholder");
   document.querySelectorAll(".fontSample").forEach(el => { el.textContent = t("fontSample"); });
   document.getElementById("gridBtn").textContent = "▦ " + t("gridBtnText");
 }
@@ -1038,6 +1077,10 @@ function freshDraft() {
 }
 function showStep(id) {
   document.querySelectorAll(".wizStep").forEach(s => s.classList.toggle("on", s.id === id));
+  /* the long-press note only makes sense when a character was set up */
+  if (id === "stepGuide") {
+    document.getElementById("guideCharNote").style.display = (draft && draft.hasChar) ? "" : "none";
+  }
 }
 function openWizard() {
   draft = freshDraft();
@@ -1999,15 +2042,37 @@ function updateBubbleSide() {
   mascotEl.classList.toggle("below", top < 190);
 }
 let mascotDrag = null;
+/* Long-press (~600ms without moving) opens the character change panel.
+   Moving first cancels the long-press and becomes a drag, as before;
+   a quick tap still speaks, as before. A fired long-press suppresses
+   the tap-speech for that same press. */
+let mascotLpTimer = null;
+let mascotLpFired = false;
+function cancelMascotLongPress() {
+  if (mascotLpTimer) { clearTimeout(mascotLpTimer); mascotLpTimer = null; }
+  mascotEl.classList.remove("pressing");
+}
 mascotEl.addEventListener("pointerdown", (e) => {
   e.stopPropagation();
   mascotDrag = { sx: e.clientX, sy: e.clientY, ox: mascotEl.offsetLeft, oy: mascotEl.offsetTop, moved: false };
+  mascotLpFired = false;
   try { mascotEl.setPointerCapture(e.pointerId); } catch (err) {}
+  cancelMascotLongPress();
+  mascotLpTimer = setTimeout(() => {
+    mascotLpTimer = null;
+    if (!mascotDrag || mascotDrag.moved) return;
+    if (!setup || !setup.hasChar) return;
+    mascotLpFired = true;
+    mascotEl.classList.add("pressing");
+    try { if (navigator.vibrate) navigator.vibrate(30); } catch (err) {}
+    openCharPanel();
+  }, 600);
 });
 mascotEl.addEventListener("pointermove", (e) => {
   if (!mascotDrag) return;
   const dx = e.clientX - mascotDrag.sx, dy = e.clientY - mascotDrag.sy;
   if (Math.abs(dx) + Math.abs(dy) > 8) mascotDrag.moved = true;
+  if (mascotDrag.moved) cancelMascotLongPress();
   if (mascotDrag.moved) {
     mascotUserMoved = true;
     const stage = document.getElementById("stage");
@@ -2020,10 +2085,60 @@ mascotEl.addEventListener("pointermove", (e) => {
 });
 mascotEl.addEventListener("pointerup", (e) => {
   e.stopPropagation();
-  if (mascotDrag && !mascotDrag.moved) mascotSpeak();
+  cancelMascotLongPress();
+  if (mascotDrag && !mascotDrag.moved && !mascotLpFired) mascotSpeak();
   mascotDrag = null;
+  mascotLpFired = false;
 });
-mascotEl.addEventListener("pointercancel", () => { mascotDrag = null; });
+mascotEl.addEventListener("pointercancel", () => {
+  cancelMascotLongPress();
+  mascotDrag = null;
+  mascotLpFired = false;
+});
+
+/* ================= character change panel (long-press) ================= */
+const charModal = document.getElementById("charModal");
+const charPanelNameInput = document.getElementById("charPanelNameInput");
+function openCharPanel() {
+  if (!setup || !setup.hasChar) return;
+  document.getElementById("charPanelImg").src = charSrc || "";
+  charPanelNameInput.value = setup.charName || "";
+  setPanelBg(charModal);
+  modalOpen = true; stopTimer();
+  charModal.classList.add("open");
+}
+function closeCharPanel() {
+  charModal.classList.remove("open");
+  modalOpen = false;
+  if (galleryActive) startTimer();
+}
+document.getElementById("charPanelCloseBtn").addEventListener("click", closeCharPanel);
+document.getElementById("charPhotoChangeBtn").addEventListener("click", () => {
+  document.getElementById("charPanelInput").click();
+});
+document.getElementById("charPanelInput").addEventListener("change", async (e) => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    /* same full-effort cutout pipeline as setup (falls back to the
+       plain photo inside processCharacterFile when cutout fails) */
+    const src = await processCharacterFile(file);
+    charSrc = src;
+    if (!saveJSON(LS_CHAR, charSrc)) { toast(t("quotaToast")); return; }
+    document.getElementById("charPanelImg").src = charSrc;
+    setupMascot();
+    closeCharPanel();
+    toast(t("charChangedToast"));
+  } catch (err) { toast(t("addFailOne")); }
+});
+document.getElementById("charNameSaveBtn").addEventListener("click", () => {
+  if (!setup) return;
+  setup.charName = charPanelNameInput.value.trim();
+  saveJSON(LS_SETUP, setup);
+  closeCharPanel();
+  toast(t("charNameChangedToast"));
+});
 
 /* ================= まっさら (reset): bottom of the editor sheet =================
    Two はい in a row are required: the first confirm asks
@@ -2069,7 +2184,7 @@ function doReset() {
   galleryActive = false;
   stopTimer();
   closeResetConfirm();
-  [editorEl, gridModal, dupModal, delModal, bulkDelModal].forEach(m => m.classList.remove("open"));
+  [editorEl, gridModal, dupModal, delModal, bulkDelModal, charModal].forEach(m => m.classList.remove("open"));
   document.getElementById("stage").classList.remove("editing");
   modalOpen = false;
   hideAnniOverlay();
