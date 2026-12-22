@@ -28,7 +28,9 @@
      when a new navigation interrupts a fade that is still running */
   #stage.snap .slide { transition:none !important; }
   #vignette { position:absolute; inset:0; pointer-events:none; background:linear-gradient(to bottom, rgba(6,10,18,.28) 0%, rgba(0,0,0,0) 18%, rgba(0,0,0,0) 55%, rgba(6,10,18,.38) 100%); }
-  #appTitle { position:absolute; top:calc(env(safe-area-inset-top, 0px) + 12px); left:16px; font-family:"Shippori Mincho", serif; font-weight:800; font-size:22px; letter-spacing:.3em; color:#fff; text-shadow:0 2px 10px rgba(0,0,0,.55); pointer-events:none; z-index:5; }
+  #appTitle { position:absolute; top:calc(env(safe-area-inset-top, 0px) + 12px); left:16px; max-width:calc(100vw - 180px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:"Shippori Mincho", serif; font-weight:800; font-size:22px; letter-spacing:.3em; color:#fff; text-shadow:0 2px 10px rgba(0,0,0,.55); pointer-events:auto; cursor:pointer; touch-action:none; z-index:5; transition:opacity .18s ease, transform .18s ease; }
+  /* long-press feedback while holding the title (same feel as the mascot) */
+  #appTitle.pressing { opacity:.72; transform:scale(1.04); }
   #captionBand { position:absolute; left:0; right:0; bottom:24%; display:flex; justify-content:center; pointer-events:none; z-index:4; padding:0 18px; transition:bottom .3s ease; }
   #stage.editing #captionBand { bottom:56%; }
   #captionText { max-width:92%; text-align:center; font-size:30px; line-height:1.5; word-break:keep-all; overflow-wrap:break-word; color:#fff; text-shadow:0 2px 6px rgba(0,0,0,.75), 0 0 22px rgba(0,0,0,.45); white-space:pre-wrap; }
@@ -153,6 +155,9 @@
   #charPanelImg { display:block; max-width:60%; max-height:30dvh; margin:2px auto 10px; object-fit:contain; filter:drop-shadow(0 6px 14px rgba(0,0,0,.35)); }
   #charPanelNameInput { width:100%; margin-top:10px; border-radius:10px; border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.08); color:#fff; font-size:16px; padding:10px; }
   #charPanelNameInput::placeholder { color:rgba(255,255,255,.45); }
+  /* title rename panel (long-press the stage title) */
+  #titleInput { width:100%; margin:2px 0 12px; border-radius:10px; border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.08); color:#fff; font-size:16px; padding:10px; }
+  #titleInput::placeholder { color:rgba(255,255,255,.45); }
   /* character cutout / original choice (after picking a character photo) */
   .charChoiceRow { display:flex; gap:12px; margin:4px 0 12px; }
   .charChoiceCard { flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; padding:10px 8px; border-radius:14px; border:2px solid rgba(255,255,255,.25); background:rgba(255,255,255,.06); color:#fff; cursor:pointer; font:inherit; }
@@ -423,6 +428,17 @@
   <input id="charPanelInput" type="file" accept="image/*" style="display:none">
 </div>
 
+<!-- title rename panel (opened by long-pressing the stage title) -->
+<div class="modal confirmModal" id="titleModal">
+  <div class="panelBg"><img class="panelBgImg" alt=""></div>
+  <h2 data-i18n="titlePanelTitle">タイトルの変更</h2>
+  <input id="titleInput" type="text" maxlength="30">
+  <div class="rowBtns">
+    <button class="abtn" id="titleCancelBtn" type="button" data-i18n="cancelBtn">やめる</button>
+    <button class="abtn primary" id="titleSaveBtn" type="button" data-i18n="titleSave">保存</button>
+  </div>
+</div>
+
 <!-- character version choice: cut-out (transparent) or original as-is -->
 <div class="modal confirmModal" id="charChoiceModal">
   <div class="panelBg"><img class="panelBgImg" alt=""></div>
@@ -453,6 +469,7 @@ const LS_CHAR  = "mygallery_char";
 const LS_PHOTOS = "mygallery_photos";
 const LS_CAP = "mygallery_captions";
 const LS_ANNI = "mygallery_anniversaries";
+const LS_TITLE = "mygallery_title";
 const LS_PREFIX = "mygallery_";
 const MAX_PHOTOS = 100;
 const DEFAULT_ACCENT = "#8b5cf6";
@@ -491,7 +508,8 @@ ja: {
   resetQ1:"1番初めの状態に戻りますがいいですか?", resetQ2:"ほんとにいいですか?", yesBtn:"はい", noBtn:"いいえ",
   charPanelTitle:"キャラクターの変更", charPhotoChange:"写真を変更する", charNameSave:"名前を変更する",
   charChangedToast:"キャラクターを変更したよ", charNameChangedToast:"名前を変更したよ",
-  charChoiceTitle:"どっちがいい?", charChoiceCutout:"透過した方", charChoiceOriginal:"そのまま", charChoiceConfirm:"これにする"
+  charChoiceTitle:"どっちがいい?", charChoiceCutout:"透過した方", charChoiceOriginal:"そのまま", charChoiceConfirm:"これにする",
+  titlePanelTitle:"タイトルの変更", titleSave:"保存", titleChangedToast:"タイトルを変更したよ"
 },
 en: {
   wizCharQ:"Add a character?", yes:"Yes", no:"No",
@@ -525,7 +543,8 @@ en: {
   resetQ1:"This will go back to the very beginning. Is that OK?", resetQ2:"Are you really sure?", yesBtn:"Yes", noBtn:"No",
   charPanelTitle:"Change character", charPhotoChange:"Change photo", charNameSave:"Save name",
   charChangedToast:"Character changed", charNameChangedToast:"Name changed",
-  charChoiceTitle:"Which one do you like?", charChoiceCutout:"Cut out", charChoiceOriginal:"Original", charChoiceConfirm:"Use this one"
+  charChoiceTitle:"Which one do you like?", charChoiceCutout:"Cut out", charChoiceOriginal:"Original", charChoiceConfirm:"Use this one",
+  titlePanelTitle:"Change title", titleSave:"Save", titleChangedToast:"Title changed"
 },
 ko: {
   wizCharQ:"캐릭터를 넣을래?", yes:"네", no:"아니요",
@@ -559,7 +578,8 @@ ko: {
   resetQ1:"맨 처음 상태로 돌아갑니다. 괜찮을까요?", resetQ2:"정말 괜찮아요?", yesBtn:"네", noBtn:"아니요",
   charPanelTitle:"캐릭터 변경", charPhotoChange:"사진 변경하기", charNameSave:"이름 변경하기",
   charChangedToast:"캐릭터를 바꿨어", charNameChangedToast:"이름을 바꿨어",
-  charChoiceTitle:"어느 쪽이 좋아?", charChoiceCutout:"배경 지운 쪽", charChoiceOriginal:"원본 그대로", charChoiceConfirm:"이걸로 할래"
+  charChoiceTitle:"어느 쪽이 좋아?", charChoiceCutout:"배경 지운 쪽", charChoiceOriginal:"원본 그대로", charChoiceConfirm:"이걸로 할래",
+  titlePanelTitle:"제목 변경", titleSave:"저장", titleChangedToast:"제목을 바꿨어"
 },
 zh: {
   wizCharQ:"要加角色吗？", yes:"要", no:"不要",
@@ -593,7 +613,8 @@ zh: {
   resetQ1:"要回到最开始的状态吗？", resetQ2:"真的可以吗？", yesBtn:"是的", noBtn:"不",
   charPanelTitle:"更换角色", charPhotoChange:"更换照片", charNameSave:"修改名字",
   charChangedToast:"角色换好了", charNameChangedToast:"名字改好了",
-  charChoiceTitle:"哪个更好?", charChoiceCutout:"抠图版", charChoiceOriginal:"原图", charChoiceConfirm:"就用这个"
+  charChoiceTitle:"哪个更好?", charChoiceCutout:"抠图版", charChoiceOriginal:"原图", charChoiceConfirm:"就用这个",
+  titlePanelTitle:"修改标题", titleSave:"保存", titleChangedToast:"标题改好了"
 }};
 /* count / cap messages (functions of n) */
 function capMsg(n) {
@@ -715,6 +736,17 @@ let userAnni = loadJSON(LS_ANNI, []);          // [{month, day, message}]
 if (!Array.isArray(userAnni)) userAnni = [];
 let lang = (setup && setup.lang) || "ja";
 let galleryActive = false;
+
+/* stage title: 「推しギャラリー」 by default; a long-press on the title
+   lets the user rename it, and the custom title persists in LS_TITLE */
+const DEFAULT_TITLE = "推しギャラリー";
+let galleryTitle = loadJSON(LS_TITLE, null);
+if (typeof galleryTitle !== "string" || !galleryTitle.trim()) galleryTitle = null;
+const appTitleEl = document.getElementById("appTitle");
+function applyTitle() {
+  appTitleEl.textContent = galleryTitle || DEFAULT_TITLE;
+}
+applyTitle();
 
 function t(key) { return (T[lang] && T[lang][key]) || T.ja[key] || key; }
 function applyI18n() {
@@ -2246,7 +2278,7 @@ mascotEl.addEventListener("touchstart", (e) => { e.preventDefault(); }, { passiv
 /* The system context menu must never appear over the app UI — least of all
    over the character panel that a long-press just opened. Text fields are
    not affected: they keep their normal editing behaviour. */
-[mascotEl, document.getElementById("stage"), document.getElementById("wizard"), document.getElementById("toast")]
+[mascotEl, appTitleEl, document.getElementById("stage"), document.getElementById("wizard"), document.getElementById("toast")]
   .forEach((el) => { if (el) el.addEventListener("contextmenu", (e) => { e.preventDefault(); }); });
 document.querySelectorAll(".modal").forEach((el) => el.addEventListener("contextmenu", (e) => { e.preventDefault(); }));
 
@@ -2299,6 +2331,78 @@ document.getElementById("charNameSaveBtn").addEventListener("click", () => {
   toast(t("charNameChangedToast"));
 });
 
+/* ================= title rename panel (long-press the stage title) =================
+   Same feel as the mascot long-press: hold ~600ms without moving to open
+   the panel; moving first cancels it; a normal tap on the title does
+   nothing (its pointerdown never reaches the stage's tap-to-edit). */
+const titleModal = document.getElementById("titleModal");
+const titleInput = document.getElementById("titleInput");
+function openTitlePanel() {
+  titleInput.value = galleryTitle || DEFAULT_TITLE;
+  setPanelBg(titleModal);
+  modalOpen = true; stopTimer();
+  titleModal.classList.add("open");
+}
+function closeTitlePanel() {
+  titleModal.classList.remove("open");
+  modalOpen = false;
+  if (galleryActive) startTimer();
+}
+document.getElementById("titleCancelBtn").addEventListener("click", closeTitlePanel);
+document.getElementById("titleSaveBtn").addEventListener("click", () => {
+  const v = titleInput.value.trim();
+  closeTitlePanel();
+  if (!v) return; /* empty = keep the current title */
+  galleryTitle = v;
+  if (!saveJSON(LS_TITLE, galleryTitle)) { toast(t("quotaToast")); return; }
+  applyTitle();
+  toast(t("titleChangedToast"));
+});
+let titlePress = null;
+let titleLpTimer = null;
+let titleLpFired = false;
+function cancelTitleLongPress() {
+  if (titleLpTimer) { clearTimeout(titleLpTimer); titleLpTimer = null; }
+  appTitleEl.classList.remove("pressing");
+}
+appTitleEl.addEventListener("pointerdown", (e) => {
+  e.stopPropagation();
+  e.preventDefault();
+  titlePress = { sx: e.clientX, sy: e.clientY, moved: false };
+  titleLpFired = false;
+  try { appTitleEl.setPointerCapture(e.pointerId); } catch (err) {}
+  cancelTitleLongPress();
+  titleLpTimer = setTimeout(() => {
+    titleLpTimer = null;
+    if (!titlePress || titlePress.moved) return;
+    titleLpFired = true;
+    appTitleEl.classList.add("pressing");
+    try { if (navigator.vibrate) navigator.vibrate(30); } catch (err) {}
+    openTitlePanel();
+  }, 600);
+});
+appTitleEl.addEventListener("pointermove", (e) => {
+  if (!titlePress) return;
+  const dx = e.clientX - titlePress.sx, dy = e.clientY - titlePress.sy;
+  if (Math.abs(dx) + Math.abs(dy) > 8) titlePress.moved = true;
+  if (titlePress.moved) cancelTitleLongPress();
+});
+appTitleEl.addEventListener("pointerup", (e) => {
+  e.stopPropagation();
+  cancelTitleLongPress();
+  titlePress = null;
+  titleLpFired = false;
+});
+appTitleEl.addEventListener("pointercancel", () => {
+  cancelTitleLongPress();
+  titlePress = null;
+  titleLpFired = false;
+});
+/* Stop iOS from starting a text selection / callout from the title press
+   itself (the no-callout CSS on #stage children already covers the title;
+   this also blocks the selection gesture at the source). */
+appTitleEl.addEventListener("touchstart", (e) => { e.preventDefault(); }, { passive: false });
+
 /* ================= まっさら (reset): bottom of the editor sheet =================
    Two はい in a row are required: the first confirm asks
    「1番初めの状態に戻りますがいいですか?」, the second asks
@@ -2336,6 +2440,7 @@ function doReset() {
   keys.forEach(k => localStorage.removeItem(k));
   /* wipe in-memory state and go back to setup step 1 */
   setup = null; charSrc = null; photos = []; captions = {}; userAnni = [];
+  galleryTitle = null; applyTitle(); /* LS_TITLE went with the other mygallery_ keys */
   Object.keys(fpCache).forEach(k => delete fpCache[k]);
   order = []; orderPos = 0; currentIdx = 0; firstIdx = 0;
   anniMsg = null; anniDismissed = false;
@@ -2343,7 +2448,7 @@ function doReset() {
   galleryActive = false;
   stopTimer();
   closeResetConfirm();
-  [editorEl, gridModal, dupModal, delModal, bulkDelModal, charModal, document.getElementById("charChoiceModal")].forEach(m => m.classList.remove("open"));
+  [editorEl, gridModal, dupModal, delModal, bulkDelModal, charModal, titleModal, document.getElementById("charChoiceModal")].forEach(m => m.classList.remove("open"));
   document.getElementById("stage").classList.remove("editing");
   modalOpen = false;
   hideAnniOverlay();
